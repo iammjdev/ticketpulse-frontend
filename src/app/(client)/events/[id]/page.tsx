@@ -14,13 +14,21 @@ import {
     AlertTriangle,
 } from 'lucide-react';
 import { EVENTS, formatTHB, type TicketEvent } from '@/lib/events';
+import { useDictionary } from '@/store/useLanguageStore';
+import type { Dictionary } from '@/lib/i18n/dictionary';
 
-const QUEUE_STATE_LABEL: Record<TicketEvent['queueState'], string> = {
-    'on-sale': 'AVAILABLE NOW',
-    'high-traffic': 'HIGH TRAFFIC QUEUE',
-    'coming-soon': 'COMING SOON',
-    'sold-out': 'SOLD OUT',
-};
+function queueStateLabel(state: TicketEvent['queueState'], t: Dictionary) {
+    switch (state) {
+        case 'on-sale':
+            return t.home.statusAvailable;
+        case 'high-traffic':
+            return t.home.statusHighTraffic;
+        case 'coming-soon':
+            return t.home.statusComingSoon;
+        case 'sold-out':
+            return t.home.statusSoldOut;
+    }
+}
 
 function buildTiers(event: TicketEvent) {
     const mid = Math.round(((event.priceFrom + event.priceTo) / 2) / 100) * 100;
@@ -46,6 +54,7 @@ function buildTiers(event: TicketEvent) {
 export default function EventDetailPage() {
     const params = useParams();
     const router = useRouter();
+    const { t } = useDictionary();
     const eventId = params?.id as string;
 
     const event = useMemo(() => EVENTS.find((e) => e.id === eventId), [eventId]);
@@ -83,7 +92,7 @@ export default function EventDetailPage() {
                                 <span>{event.category.toUpperCase()}</span>
                             </span>
                             <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-success/20 text-white border border-white/25 backdrop-blur-sm">
-                                {QUEUE_STATE_LABEL[event.queueState]}
+                                {queueStateLabel(event.queueState, t)}
                             </span>
                         </div>
 
@@ -114,15 +123,15 @@ export default function EventDetailPage() {
                             <button
                                 onClick={() => router.push(`/queue/${eventId}`)}
                                 disabled={event.queueState === 'sold-out'}
-                                className="w-full sm:w-auto px-8 py-4 bg-ink hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold rounded-2xl text-xs shadow-xl flex items-center justify-center space-x-2 transition tracking-wider uppercase"
+                                className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-accent to-primary hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold rounded-2xl text-xs shadow-xl shadow-accent/20 flex items-center justify-center space-x-2 transition tracking-wider uppercase"
                             >
                                 <Clock className="w-4 h-4 text-gold animate-spin" />
-                                <span>JOIN VIRTUAL WAITING ROOM QUEUE</span>
+                                <span>{t.eventDetail.joinQueue}</span>
                                 <ArrowRight className="w-4 h-4 ml-1" />
                             </button>
 
                             <span className="text-[11px] text-white/80 font-mono">
-                                Price Tiers: <strong className="text-white">{formatTHB(event.priceFrom)} - {formatTHB(event.priceTo)} THB</strong>
+                                {t.eventDetail.priceTiersLabel}: <strong className="text-white">{formatTHB(event.priceFrom)} - {formatTHB(event.priceTo)} THB</strong>
                             </span>
                         </div>
                     </div>
@@ -135,19 +144,19 @@ export default function EventDetailPage() {
                             onClick={() => setActiveTab('tiers')}
                             className={`pb-3 border-b-2 transition ${activeTab === 'tiers' ? 'border-accent text-accent font-extrabold' : 'border-transparent text-muted hover:text-ink'}`}
                         >
-                            Ticket Tiers & Pricing
+                            {t.eventDetail.ticketTiers}
                         </button>
                         <button
                             onClick={() => setActiveTab('rules')}
                             className={`pb-3 border-b-2 transition ${activeTab === 'rules' ? 'border-accent text-accent font-extrabold' : 'border-transparent text-muted hover:text-ink'}`}
                         >
-                            Entry Regulations & Policy
+                            {t.eventDetail.regulations}
                         </button>
                         <button
                             onClick={() => setActiveTab('venue')}
                             className={`pb-3 border-b-2 transition ${activeTab === 'venue' ? 'border-accent text-accent font-extrabold' : 'border-transparent text-muted hover:text-ink'}`}
                         >
-                            Venue Gate Map
+                            {t.eventDetail.gateMap}
                         </button>
                     </div>
 
@@ -156,7 +165,7 @@ export default function EventDetailPage() {
                         <div className="bg-surface-alt border border-line rounded-3xl p-6 space-y-4">
                             <h3 className="text-sm font-bold text-ink flex items-center space-x-2">
                                 <Info className="w-4 h-4 text-accent" />
-                                <span>Zone Pricing Breakdown</span>
+                                <span>{t.eventDetail.zonePricingBreakdown}</span>
                             </h3>
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQueueStore } from '@/store/useQueueStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatTHB } from '@/lib/events';
+import { useDictionary } from '@/store/useLanguageStore';
 import {
     Ticket,
     QrCode,
@@ -19,6 +20,7 @@ import {
 export default function MyTicketsPage() {
     const { orderId, orderSummary } = useQueueStore();
     const { currentUser } = useAuthStore();
+    const { t } = useDictionary();
 
     // Anti-Screenshot Dynamic Rotating QR Code Security Simulation (Refreshes every 30s)
     const [countdown, setCountdown] = useState(30);
@@ -42,11 +44,11 @@ export default function MyTicketsPage() {
                         className="flex items-center space-x-2 text-xs font-semibold text-muted hover:text-ink transition"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Back to Events</span>
+                        <span>{t.tickets.backToEvents}</span>
                     </Link>
                     <div className="flex items-center space-x-1.5 text-xs text-success font-mono">
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Verified Pass</span>
+                        <span>{t.tickets.verifiedPass}</span>
                     </div>
                 </div>
 
@@ -54,16 +56,16 @@ export default function MyTicketsPage() {
                 <div className="bg-surface-alt border border-line rounded-3xl overflow-hidden shadow-2xl">
 
                     {/* Ticket Header Banner */}
-                    <div className="bg-ink p-6 text-white space-y-2">
+                    <div className="bg-gradient-to-r from-accent to-primary p-6 text-white space-y-2">
                         <div className="flex justify-between items-center">
                             <span className="text-[10px] uppercase font-bold tracking-widest bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
-                                OFFICIAL ENTRY PASS
+                                {t.tickets.officialEntryPass}
                             </span>
                             <span className="text-xs font-mono font-bold text-gold">{currentUser.memberTier}</span>
                         </div>
 
                         <h1 className="text-xl font-black tracking-tight pt-1">
-                            {orderSummary?.eventTitle ?? 'No active ticket'}
+                            {orderSummary?.eventTitle ?? t.tickets.noActiveTicket}
                         </h1>
                         <p className="text-xs opacity-90 font-medium">{currentUser.name}</p>
                     </div>
@@ -74,16 +76,16 @@ export default function MyTicketsPage() {
                         {/* Dynamic QR Code Pass Container */}
                         <div className="bg-surface-alt border border-line p-6 rounded-2xl text-center space-y-4 shadow-inner relative">
                             <div className="w-44 h-44 mx-auto bg-white p-3 rounded-2xl flex flex-col items-center justify-center shadow-lg relative">
-                                <QrCode className="w-36 h-36 text-ink" />
+                                <QrCode className="w-36 h-36 text-zinc-900" />
                             </div>
 
                             {/* Dynamic Refresh Timer Badge */}
                             <div className="inline-flex items-center space-x-1.5 bg-surface px-3 py-1.5 rounded-full border border-line text-[10px] font-mono text-primary">
                                 <RefreshCw className="w-3 h-3 animate-spin" />
-                                <span>DYNAMIC HMAC QR REFRESHES IN: <strong className="text-ink">{countdown}s</strong></span>
+                                <span>{t.tickets.refreshIn}: <strong className="text-ink">{countdown}s</strong></span>
                             </div>
                             <p className="text-[10px] text-muted">
-                                Anti-screenshot security active. Present this live pass at the gate entrance.
+                                {t.tickets.antiScreenshot}
                             </p>
                         </div>
 
@@ -92,7 +94,7 @@ export default function MyTicketsPage() {
                             <div className="flex items-center space-x-3 text-ink">
                                 <Calendar className="w-4 h-4 text-primary flex-shrink-0" />
                                 <div>
-                                    <span className="text-muted block text-[10px]">DATE & TIME</span>
+                                    <span className="text-muted block text-[10px]">{t.tickets.dateTime}</span>
                                     <span className="font-semibold">Doors open 60 min before showtime</span>
                                 </div>
                             </div>
@@ -100,7 +102,7 @@ export default function MyTicketsPage() {
                             <div className="flex items-center space-x-3 text-ink">
                                 <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
                                 <div>
-                                    <span className="text-muted block text-[10px]">ZONE / SEATS</span>
+                                    <span className="text-muted block text-[10px]">{t.tickets.zoneSeats}</span>
                                     <span className="font-semibold">
                                         {orderSummary ? `${orderSummary.zoneLabel} (${orderSummary.seatIds.join(', ')})` : '—'}
                                     </span>
@@ -110,7 +112,7 @@ export default function MyTicketsPage() {
                             <div className="flex items-center space-x-3 text-ink">
                                 <Ticket className="w-4 h-4 text-success flex-shrink-0" />
                                 <div>
-                                    <span className="text-muted block text-[10px]">AMOUNT PAID</span>
+                                    <span className="text-muted block text-[10px]">{t.tickets.amountPaid}</span>
                                     <span className="font-bold text-success">{formatTHB(orderSummary?.amount ?? 0)} THB</span>
                                 </div>
                             </div>
@@ -118,7 +120,7 @@ export default function MyTicketsPage() {
 
                         {/* Order Reference ID */}
                         <div className="pt-4 border-t border-line flex justify-between items-center text-xs font-mono">
-                            <span className="text-muted">Order Ref:</span>
+                            <span className="text-muted">{t.tickets.orderRef}:</span>
                             <span className="text-primary font-bold truncate max-w-[180px]">
                                 {orderId || 'pending'}
                             </span>
@@ -134,7 +136,7 @@ export default function MyTicketsPage() {
                     className="w-full py-3.5 bg-surface-alt hover:bg-line/40 border border-line text-ink font-bold rounded-xl text-xs transition flex items-center justify-center space-x-2"
                 >
                     <Download className="w-4 h-4" />
-                    <span>Save Pass to Apple / Google Wallet</span>
+                    <span>{t.tickets.saveToWallet}</span>
                 </button>
 
             </div>

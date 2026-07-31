@@ -8,6 +8,7 @@ import { useSeatStore } from '@/store/useSeatStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useQueueSSE } from '@/hooks/useQueueSSE';
 import { EVENTS } from '@/lib/events';
+import { useDictionary } from '@/store/useLanguageStore';
 import { Ticket, Users, CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 
 const DEFAULT_ZONE_ID = '22222222-2222-2222-2222-222222222222';
@@ -17,6 +18,7 @@ export default function VirtualQueuePage() {
     const router = useRouter();
     const eventIdFromUrl = params?.eventId as string;
     const event = EVENTS.find((e) => e.id === eventIdFromUrl);
+    const { t } = useDictionary();
 
     const { currentUser } = useAuthStore();
     const {
@@ -81,7 +83,7 @@ export default function VirtualQueuePage() {
                         <Ticket className="w-7 h-7" />
                     </div>
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight">Virtual Waiting Room</h1>
+                        <h1 className="text-xl font-bold tracking-tight">{t.queue.waitingRoomTitle}</h1>
                         <p className="text-xs text-muted font-mono">
                             {event ? event.title : `Event ${eventIdFromUrl?.substring(0, 8)}...`}
                         </p>
@@ -101,7 +103,7 @@ export default function VirtualQueuePage() {
                                 unoptimized
                             />
                             <div className="min-w-0">
-                                <span className="block text-[10px] uppercase tracking-wider text-muted">Joining as</span>
+                                <span className="block text-[10px] uppercase tracking-wider text-muted">{t.queue.joiningAs}</span>
                                 <span className="block text-sm font-semibold text-ink truncate">{currentUser.name}</span>
                             </div>
                             <span className="ml-auto text-[10px] font-bold px-2 py-1 rounded-full bg-gold/15 text-gold border border-gold/30">
@@ -109,7 +111,7 @@ export default function VirtualQueuePage() {
                             </span>
                         </div>
                         <p className="text-[11px] text-muted">
-                            Switch accounts from the navbar to simulate multiple concurrent bookings.
+                            {t.queue.switchAccountsHint}
                         </p>
                         <button
                             type="button"
@@ -122,7 +124,7 @@ export default function VirtualQueuePage() {
                             ) : (
                                 <>
                                     <Users className="w-4 h-4" />
-                                    <span>Join Virtual Queue Line</span>
+                                    <span>{t.queue.joinQueueLine}</span>
                                 </>
                             )}
                         </button>
@@ -134,11 +136,11 @@ export default function VirtualQueuePage() {
                     <div className="text-center py-6 space-y-4">
                         <Loader2 className="w-10 h-10 text-primary animate-spin mx-auto" />
                         <div>
-                            <h3 className="text-base font-bold text-ink">You are in Line!</h3>
-                            <p className="text-muted text-xs mt-1">Please do not refresh or close this browser tab.</p>
+                            <h3 className="text-base font-bold text-ink">{t.queue.inLine}</h3>
+                            <p className="text-muted text-xs mt-1">{t.queue.doNotRefresh}</p>
                         </div>
                         <div className="bg-surface border border-line rounded-2xl p-6 shadow-inner">
-                            <span className="text-[10px] uppercase tracking-widest text-muted font-mono">YOUR CURRENT RANK</span>
+                            <span className="text-[10px] uppercase tracking-widest text-muted font-mono">{t.queue.currentRank}</span>
                             <p className="text-5xl font-black text-primary font-mono mt-2">
                                 #{queuePosition !== null ? queuePosition : '...'}
                             </p>
@@ -153,14 +155,14 @@ export default function VirtualQueuePage() {
                             <CheckCircle2 className="w-8 h-8" />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-success">It&apos;s Your Turn!</h3>
-                            <p className="text-ink/80 text-xs">You have reached Rank #1. Lock your seats now!</p>
+                            <h3 className="text-lg font-bold text-success">{t.queue.yourTurn}</h3>
+                            <p className="text-ink/80 text-xs">{t.queue.rankOneHint}</p>
                         </div>
                         <button
                             onClick={handleProceedToSeats}
                             className="w-full bg-success hover:opacity-90 text-white font-black py-3.5 rounded-xl transition duration-200 flex items-center justify-center space-x-2 text-xs shadow-lg shadow-success/20"
                         >
-                            <span>PROCEED TO INTERACTIVE SEAT MAP</span>
+                            <span>{t.queue.proceedToSeats}</span>
                             <ArrowRight className="w-4 h-4" />
                         </button>
                     </div>
@@ -170,13 +172,13 @@ export default function VirtualQueuePage() {
                 {status === 'ERROR' && (
                     <div className="text-center py-6 space-y-4">
                         <AlertCircle className="w-10 h-10 text-danger mx-auto" />
-                        <h3 className="text-base font-bold text-danger">Connection Error</h3>
+                        <h3 className="text-base font-bold text-danger">{t.queue.connectionError}</h3>
                         <p className="text-muted text-xs">{errorMessage}</p>
                         <button
                             onClick={reset}
                             className="w-full bg-surface hover:bg-line/40 border border-line text-ink font-bold py-2.5 rounded-xl text-xs transition"
                         >
-                            Try Again
+                            {t.queue.tryAgain}
                         </button>
                     </div>
                 )}

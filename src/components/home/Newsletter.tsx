@@ -4,7 +4,7 @@ export default function Newsletter() {
   return (
     <section className="bg-surface-alt border-y border-line">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
-        <div className="rounded-3xl bg-ink px-6 sm:px-12 py-10 sm:py-14 flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div className="rounded-3xl bg-gradient-to-br from-primary via-primary to-accent px-6 sm:px-12 py-10 sm:py-14 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl shadow-accent/10">
           <div className="max-w-lg text-center lg:text-left">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Never miss an on-sale again
@@ -27,7 +27,7 @@ export default function Newsletter() {
             </label>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-white text-ink text-sm font-bold hover:bg-white/90 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 transition-colors"
             >
               Notify me
               <ArrowRight className="h-4 w-4" />

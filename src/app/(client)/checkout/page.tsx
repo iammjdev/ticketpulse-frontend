@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
 import { formatTHB } from '@/lib/events';
+import { useDictionary } from '@/store/useLanguageStore';
 import {
     Clock,
     QrCode,
@@ -18,6 +19,7 @@ const HOLD_SECONDS = 600; // Mirrors the backend's Redis seat-lock TTL (not expo
 export default function CheckoutPage() {
     const router = useRouter();
     const { orderId, orderSummary } = useQueueStore();
+    const { t } = useDictionary();
 
     const [timeLeft, setTimeLeft] = useState(HOLD_SECONDS);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -56,11 +58,11 @@ export default function CheckoutPage() {
                         className="flex items-center space-x-2 text-xs font-semibold text-muted hover:text-ink transition"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Back to Seat Map</span>
+                        <span>{t.checkout.backToSeatMap}</span>
                     </button>
                     <div className="flex items-center space-x-1.5 text-xs text-primary font-mono">
                         <ShieldCheck className="w-4 h-4" />
-                        <span>256-Bit Encrypted Checkout</span>
+                        <span>{t.checkout.encryptedCheckout}</span>
                     </div>
                 </div>
 
@@ -68,7 +70,7 @@ export default function CheckoutPage() {
                 <div className="bg-danger/10 border border-danger/30 p-4 rounded-2xl flex items-center justify-between text-xs shadow-lg">
                     <div className="flex items-center space-x-2 text-danger font-bold">
                         <Clock className="w-4 h-4 animate-pulse" />
-                        <span>SEAT LOCK EXPIRATION TIMER</span>
+                        <span>{t.checkout.expirationTimer}</span>
                     </div>
                     <span className="font-mono text-sm font-black text-danger bg-danger/10 px-3 py-1 rounded-lg border border-danger/40">
                         {formatTime(timeLeft)} MIN
@@ -79,23 +81,24 @@ export default function CheckoutPage() {
                 <div className="bg-surface-alt border border-line rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
 
                     <div className="space-y-1 text-center sm:text-left">
-                        <h1 className="text-xl font-extrabold text-ink">PromptPay Dynamic QR Payment</h1>
+                        <h1 className="text-xl font-extrabold text-ink">{t.checkout.paymentTitle}</h1>
                         <p className="text-xs text-muted">
-                            Scan QR Code using any Mobile Banking app in Thailand to complete order.
+                            {t.checkout.paymentSubtitle}
                         </p>
                     </div>
 
-                    {/* Dynamic PromptPay QR Code Display */}
-                    <div className="p-6 bg-white rounded-2xl text-ink max-w-xs mx-auto flex flex-col items-center space-y-3 shadow-2xl">
-                        <div className="w-44 h-44 bg-ink rounded-xl flex flex-col items-center justify-center text-white relative p-2">
+                    {/* Dynamic PromptPay QR Code Display — literal white/black card, always
+                        legible regardless of theme (mirrors a real printed PromptPay slip). */}
+                    <div className="p-6 bg-white rounded-2xl text-zinc-900 max-w-xs mx-auto flex flex-col items-center space-y-3 shadow-2xl">
+                        <div className="w-44 h-44 bg-zinc-900 rounded-xl flex flex-col items-center justify-center text-white relative p-2">
                             <QrCode className="w-32 h-32 text-primary" />
                             <span className="text-[9px] bg-primary text-white px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider mt-1">
                                 PROMPTPAY QR
                             </span>
                         </div>
                         <div className="text-center pt-1">
-                            <span className="text-[10px] text-muted block font-bold uppercase tracking-wider">PAYMENT AMOUNT</span>
-                            <span className="text-xl font-black text-ink font-mono">
+                            <span className="text-[10px] text-zinc-500 block font-bold uppercase tracking-wider">{t.checkout.paymentAmount}</span>
+                            <span className="text-xl font-black text-zinc-900 font-mono">
                                 {formatTHB(orderSummary?.amount ?? 0)} THB
                             </span>
                         </div>
@@ -104,15 +107,15 @@ export default function CheckoutPage() {
                     {/* Order Details Metadata */}
                     <div className="bg-surface border border-line rounded-xl p-4 text-xs font-mono space-y-2">
                         <div className="flex justify-between text-muted">
-                            <span>Order Reference ID:</span>
+                            <span>{t.checkout.orderReference}:</span>
                             <span className="text-primary truncate max-w-[200px]">{orderId || 'pending'}</span>
                         </div>
                         <div className="flex justify-between text-muted">
-                            <span>Event:</span>
+                            <span>{t.checkout.event}:</span>
                             <span className="text-ink">{orderSummary?.eventTitle ?? '—'}</span>
                         </div>
                         <div className="flex justify-between text-muted">
-                            <span>Zone / Seats:</span>
+                            <span>{t.checkout.zoneSeats}:</span>
                             <span className="text-success font-bold">
                                 {orderSummary ? `${orderSummary.zoneLabel} (${orderSummary.seatIds.join(', ')})` : '—'}
                             </span>
@@ -130,7 +133,7 @@ export default function CheckoutPage() {
                         ) : (
                             <>
                                 <CheckCircle2 className="w-4 h-4" />
-                                <span>SIMULATE SUCCESSFUL PAYMENT</span>
+                                <span>{t.checkout.confirmPayment}</span>
                             </>
                         )}
                     </button>

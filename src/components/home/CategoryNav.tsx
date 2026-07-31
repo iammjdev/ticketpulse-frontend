@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   Music,
@@ -9,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/events";
+import { useDictionary } from "@/store/useLanguageStore";
 
 const ICONS: Record<string, LucideIcon> = {
   Music,
@@ -20,10 +23,18 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export default function CategoryNav() {
+  const { t } = useDictionary();
+
   return (
     <nav aria-label="Browse by category" className="border-b border-line bg-surface">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex gap-2 py-4 overflow-x-auto tp-scroll-rail">
+          <Link
+            href="/events"
+            className="flex items-center gap-2 shrink-0 px-4 py-2 rounded-full border border-primary/40 bg-primary/10 text-sm font-semibold text-primary hover:bg-primary/20 transition-colors"
+          >
+            {t.home.allEvents}
+          </Link>
           {CATEGORIES.map(({ label, icon }) => {
             const Icon = ICONS[icon];
             return (

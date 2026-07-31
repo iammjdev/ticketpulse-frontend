@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { useSeatStore, Seat } from '@/store/useSeatStore';
 import { formatTHB } from '@/lib/events';
+import { useDictionary } from '@/store/useLanguageStore';
 import { Armchair } from 'lucide-react';
 
 interface SeatPickerCanvasProps {
@@ -30,13 +31,14 @@ function buildSeats(zoneId: string, price: number): Seat[] {
 
 export default function SeatPickerCanvas({ zoneId, zoneLabel, pricePerSeat }: SeatPickerCanvasProps) {
     const { selectedSeats, toggleSeatSelection } = useSeatStore();
+    const { t } = useDictionary();
     const seats = useMemo(() => buildSeats(zoneId, pricePerSeat), [zoneId, pricePerSeat]);
 
     return (
         <div className="bg-surface-alt border border-line rounded-2xl p-6 space-y-6">
             {/* Stage Indicator */}
-            <div className="w-full py-3 bg-ink text-white text-xs font-black tracking-widest text-center rounded-xl uppercase shadow-lg">
-                ★ STAGE / MAIN PERFORM AREA ★
+            <div className="w-full py-3 bg-gradient-to-r from-accent to-primary text-white text-xs font-black tracking-widest text-center rounded-xl uppercase shadow-lg shadow-primary/20">
+                {t.seats.stage}
             </div>
 
             <p className="text-center text-xs text-muted -mt-2">{zoneLabel} · {formatTHB(pricePerSeat)} / seat</p>
@@ -45,15 +47,15 @@ export default function SeatPickerCanvas({ zoneId, zoneLabel, pricePerSeat }: Se
             <div className="flex items-center justify-center space-x-6 text-xs text-muted border-b border-line pb-4">
                 <div className="flex items-center space-x-2">
                     <div className="w-4 h-4 rounded bg-surface border border-line"></div>
-                    <span>Available</span>
+                    <span>{t.seats.available}</span>
                 </div>
                 <div className="flex items-center space-x-2">
                     <div className="w-4 h-4 rounded bg-primary"></div>
-                    <span>Selected</span>
+                    <span>{t.seats.selected}</span>
                 </div>
                 <div className="flex items-center space-x-2">
                     <div className="w-4 h-4 rounded bg-warning/40 border border-warning"></div>
-                    <span>Held (Locked)</span>
+                    <span>{t.seats.held}</span>
                 </div>
             </div>
 
@@ -87,15 +89,15 @@ export default function SeatPickerCanvas({ zoneId, zoneLabel, pricePerSeat }: Se
             {/* Selection Status Summary */}
             <div className="bg-surface border border-line rounded-xl p-4 flex items-center justify-between text-xs">
                 <div>
-                    <span className="text-muted block">Selected Tickets:</span>
+                    <span className="text-muted block">{t.seats.selectedTickets}:</span>
                     <strong className="text-ink font-mono text-sm">
                         {selectedSeats.length > 0
                             ? selectedSeats.map((s) => s.id).join(', ')
-                            : 'None selected'}
+                            : t.seats.noneSelected}
                     </strong>
                 </div>
                 <div className="text-right">
-                    <span className="text-muted block">Total Amount:</span>
+                    <span className="text-muted block">{t.seats.totalAmount}:</span>
                     <strong className="text-success text-sm font-bold">
                         {formatTHB(selectedSeats.reduce((sum, s) => sum + s.price, 0))} THB
                     </strong>

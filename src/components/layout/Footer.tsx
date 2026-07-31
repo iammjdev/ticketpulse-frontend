@@ -41,15 +41,15 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 
 export default function Footer() {
   return (
-    <footer className="bg-ink text-white/70">
+    <footer className="bg-surface border-t border-line text-muted">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-2 md:grid-cols-6 gap-8">
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-tr from-primary to-accent">
+              <span className="grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-tr from-accent to-primary">
                 <Ticket className="h-4.5 w-4.5 text-white" />
               </span>
-              <span className="font-display font-bold text-lg text-white">TicketPulse</span>
+              <span className="font-display font-bold text-lg text-ink">TicketPulse</span>
             </Link>
             <p className="mt-3 text-sm leading-relaxed max-w-xs">
               Thailand&apos;s real-time ticketing platform for concerts, sport and live
@@ -71,11 +71,11 @@ export default function Footer() {
 
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <h3 className="text-white text-sm font-semibold mb-3">{col.title}</h3>
+              <h3 className="text-ink text-sm font-semibold mb-3">{col.title}</h3>
               <ul className="space-y-2.5">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="text-sm hover:text-white transition-colors">
+                    <Link href={link.href} className="text-sm hover:text-ink transition-colors">
                       {link.label}
                     </Link>
                   </li>

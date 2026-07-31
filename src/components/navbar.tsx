@@ -3,16 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Ticket, Search, Menu, X, ShieldAlert, ChevronDown, Check } from "lucide-react";
+import { Ticket, Search, Menu, X, ShieldAlert, ChevronDown, Check, Sun, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore, type UserProfile } from "@/store/useAuthStore";
-
-const NAV_LINKS = [
-  { label: "Concerts", href: "/events?category=concert" },
-  { label: "Sports", href: "/events?category=sports" },
-  { label: "Theatre & Arts", href: "/events?category=theatre" },
-  { label: "Festivals", href: "/events?category=festival" },
-];
+import { useThemeStore } from "@/store/useThemeStore";
+import { useDictionary, useLanguageStore } from "@/store/useLanguageStore";
+import type { Lang } from "@/lib/i18n/dictionary";
 
 const TIER_BADGE_CLASS: Record<UserProfile["memberTier"], string> = {
   REGULAR: "bg-surface-alt text-muted border-line",
@@ -33,18 +29,49 @@ function UserAvatar({ user, className }: { user: UserProfile; className?: string
   );
 }
 
+function LanguageSwitch({ className }: { className?: string }) {
+  const { lang } = useDictionary();
+  const setLanguage = useLanguageStore((s) => s.setLanguage);
+
+  return (
+    <div className={cn("flex items-center rounded-full border border-line bg-surface-alt/60 p-0.5 text-[11px] font-bold", className)}>
+      {(["en", "th"] as Lang[]).map((code) => (
+        <button
+          key={code}
+          type="button"
+          onClick={() => setLanguage(code)}
+          className={cn(
+            "px-2.5 py-1 rounded-full transition-colors uppercase",
+            lang === code ? "bg-primary text-white" : "text-muted hover:text-ink"
+          )}
+        >
+          {code}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { currentUser, availableUsers, switchUser } = useAuthStore();
+  const { theme, toggleTheme } = useThemeStore();
+  const { t } = useDictionary();
+
+  const navLinks = [
+    { label: t.navbar.concerts, href: "/events?category=concert" },
+    { label: t.navbar.festivals, href: "/events?category=festival" },
+    { label: t.navbar.myPasses, href: "/my-tickets" },
+  ];
 
   return (
-    <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-line">
+    <header className="sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-line">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="h-16 flex items-center gap-4 sm:gap-8">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0" onClick={() => setMenuOpen(false)}>
-            <span className="grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-tr from-primary to-accent shadow-sm shadow-primary/30">
+            <span className="grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-tr from-accent to-primary shadow-lg shadow-accent/30">
               <Ticket className="h-4.5 w-4.5 text-white" />
             </span>
             <span className="font-display font-bold text-lg tracking-tight text-ink">
@@ -52,46 +79,50 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* Primary nav (desktop) */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="px-3 py-2 rounded-lg text-sm font-medium text-ink/70 hover:text-ink hover:bg-surface-alt transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          {/* Center: search + category links (desktop) */}
+          <div className="hidden lg:flex flex-1 items-center justify-center gap-6">
+            <nav className="flex items-center gap-1 shrink-0">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-surface-alt transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
 
-          {/* Search (desktop) */}
-          <div className="hidden md:flex flex-1 max-w-sm ml-auto">
-            <label className="relative w-full">
+            <label className="relative w-full max-w-sm">
               <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
-                placeholder="Search artists, venues, events"
+                placeholder={t.navbar.searchPlaceholder}
                 className="w-full rounded-xl border border-line bg-surface-alt/60 pl-9 pr-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
               />
             </label>
           </div>
 
           {/* Auth actions (desktop) */}
-          <div className="hidden md:flex items-center gap-2 ml-auto md:ml-0 shrink-0">
-            <Link
-              href="/my-tickets"
-              className="px-3.5 py-2 rounded-xl text-sm font-semibold text-ink/80 hover:text-ink hover:bg-surface-alt transition-colors"
+          <div className="hidden md:flex items-center gap-2 ml-auto lg:ml-0 shrink-0">
+            <LanguageSwitch />
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="grid place-items-center h-9 w-9 rounded-full text-muted hover:text-ink hover:bg-surface-alt transition-colors"
             >
-              My tickets pass
-            </Link>
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
             <Link
               href="/admin/dashboard"
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-muted hover:text-ink hover:bg-surface-alt transition-colors"
-              title="Admin Backstage"
+              title={t.navbar.adminBackstage}
             >
               <ShieldAlert className="h-4 w-4" />
-              <span className="hidden lg:inline">Admin Backstage</span>
+              <span className="hidden xl:inline">{t.navbar.adminBackstage}</span>
             </Link>
 
             {/* Active-user switcher */}
@@ -130,7 +161,7 @@ export default function Navbar() {
                   />
                   <div className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-72 rounded-2xl border border-line bg-surface shadow-xl shadow-ink/10 p-2">
                     <span className="block px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted">
-                      Switch account (demo)
+                      {t.navbar.switchAccount}
                     </span>
                     {availableUsers.map((user) => {
                       const isActive = user.id === currentUser.id;
@@ -192,13 +223,13 @@ export default function Navbar() {
             <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
-              placeholder="Search artists, venues, events"
+              placeholder={t.navbar.searchPlaceholder}
               className="w-full rounded-xl border border-line bg-surface-alt/60 pl-9 pr-3 py-2.5 text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
           </label>
 
           <nav className="flex flex-col">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
@@ -210,27 +241,32 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 pt-2 border-t border-line">
-            <Link
-              href="/my-tickets"
-              onClick={() => setMenuOpen(false)}
-              className="flex-1 text-center px-4 py-2.5 rounded-xl text-sm font-semibold text-ink bg-surface-alt"
-            >
-              My tickets pass
-            </Link>
+          <div className="pt-2 border-t border-line">
             <Link
               href="/admin/dashboard"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center justify-center gap-1.5 flex-1 text-center px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-ink"
+              className="flex items-center justify-center gap-1.5 w-full text-center px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary"
             >
               <ShieldAlert className="h-4 w-4" />
-              Backstage
+              {t.navbar.adminBackstage}
             </Link>
+          </div>
+
+          <div className="pt-2 flex justify-center gap-2">
+            <LanguageSwitch />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="grid place-items-center h-9 w-9 rounded-full border border-line text-muted hover:text-ink hover:bg-surface-alt transition-colors"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
           </div>
 
           <div className="pt-3 border-t border-line space-y-1">
             <span className="block px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted">
-              Switch account (demo)
+              {t.navbar.switchAccount}
             </span>
             {availableUsers.map((user) => {
               const isActive = user.id === currentUser.id;

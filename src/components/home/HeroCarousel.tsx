@@ -5,8 +5,10 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { TicketEvent, formatTHB } from "@/lib/events";
 import { cn } from "@/lib/utils";
+import { useDictionary } from "@/store/useLanguageStore";
 
 export default function HeroCarousel({ events }: { events: TicketEvent[] }) {
+  const { t } = useDictionary();
   const [index, setIndex] = useState(0);
   const slides = events.slice(0, 3);
 
@@ -21,11 +23,11 @@ export default function HeroCarousel({ events }: { events: TicketEvent[] }) {
 
   return (
     <section className="relative overflow-hidden" style={{ background: active.poster }}>
-      <div className="absolute inset-0 bg-ink/10" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
         <div className="max-w-xl">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/25">
-            Featured on-sale · {active.dateRange}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/25 backdrop-blur-sm">
+            {t.home.featured} {active.category} · {active.dateRange}
           </span>
 
           <h1 className="mt-5 font-display text-3xl sm:text-5xl font-bold text-white leading-[1.1] tracking-tight">
@@ -34,16 +36,16 @@ export default function HeroCarousel({ events }: { events: TicketEvent[] }) {
           <p className="mt-2 text-lg sm:text-xl text-white/85 font-medium">{active.title}</p>
 
           <p className="mt-4 text-sm text-white/70 max-w-md leading-relaxed">
-            {active.venue}, {active.city} · Tickets from{" "}
+            {active.venue}, {active.city} · {t.home.startsFrom}{" "}
             <span className="font-mono text-white">{formatTHB(active.priceFrom)}</span>
           </p>
 
           <div className="mt-7 flex items-center gap-4">
             <Link
               href={`/queue/${active.id}`}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-ink text-sm font-bold hover:bg-white/90 transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-accent to-primary text-white text-sm font-bold shadow-lg shadow-accent/30 hover:shadow-accent/50 hover:scale-[1.02] transition-all"
             >
-              Book tickets
+              {t.home.bookTickets}
               <ArrowRight className="h-4 w-4" />
             </Link>
 
@@ -54,7 +56,7 @@ export default function HeroCarousel({ events }: { events: TicketEvent[] }) {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
                 </span>
                 <Users className="h-3.5 w-3.5" />
-                {active.viewers.toLocaleString()} in the queue right now
+                {active.viewers.toLocaleString()} {t.home.inQueueNow}
               </span>
             )}
           </div>

@@ -1,79 +1,60 @@
 @import "tailwindcss";
 
+/* Dark-mode-forced entertainment-portal palette (Eventpop/Ticketmaster-style).
+   :root IS the dark theme now — light lives only behind [data-theme="light"]
+   for a possible future toggle, it is not reached automatically. */
 :root {
-  --tp-ink: #12102a;
-  --tp-primary: #4f39f6;
-  --tp-primary-dark: #3b2ac4;
-  --tp-accent: #ff2d78;
-  --tp-gold: #f2a93b;
-  --tp-surface: #ffffff;
-  --tp-surface-alt: #f6f5fc;
-  --tp-line: #e7e4f5;
-  --tp-muted: #6b6785;
+  --tp-bg: #09090b;
+  --tp-surface: #121215;
+  --tp-surface-hover: #1c1c21;
+  --tp-border: #27272a;
+  --tp-text-primary: #f4f4f5;
+  --tp-text-secondary: #a1a1aa;
 
-  --tp-success: #10b981;
+  --tp-accent-pink: #ff2d78;
+  --tp-accent-purple: #7c3aed;
+  --tp-accent-purple-dark: #6d28d9;
+  --tp-accent-emerald: #10b981;
+  --tp-gold: #f2a93b;
   --tp-warning: #f59e0b;
   --tp-danger: #f43f5e;
 
-  --background: var(--tp-surface);
-  --foreground: var(--tp-ink);
-}
-
-/* Dark mode — mirrors the light palette so booking-flow screens (queue, seats,
-   checkout, admin) share the same tokens as the marketing pages instead of a
-   second hardcoded slate palette. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --tp-ink: #f5f3ff;
-    --tp-primary: #6c5cf7;
-    --tp-primary-dark: #4f39f6;
-    --tp-accent: #ff5b91;
-    --tp-gold: #f2a93b;
-    --tp-surface: #0f0c22;
-    --tp-surface-alt: #171332;
-    --tp-line: #2b2555;
-    --tp-muted: #9691b3;
-  }
-}
-
-:root[data-theme="dark"] {
-  --tp-ink: #f5f3ff;
-  --tp-primary: #6c5cf7;
-  --tp-primary-dark: #4f39f6;
-  --tp-accent: #ff5b91;
-  --tp-gold: #f2a93b;
-  --tp-surface: #0f0c22;
-  --tp-surface-alt: #171332;
-  --tp-line: #2b2555;
-  --tp-muted: #9691b3;
+  --background: var(--tp-bg);
+  --foreground: var(--tp-text-primary);
 }
 
 :root[data-theme="light"] {
-  --tp-ink: #12102a;
-  --tp-primary: #4f39f6;
-  --tp-primary-dark: #3b2ac4;
-  --tp-accent: #ff2d78;
+  --tp-bg: #ffffff;
+  --tp-surface: #f6f5fc;
+  --tp-surface-hover: #ece9fa;
+  --tp-border: #e7e4f5;
+  --tp-text-primary: #12102a;
+  --tp-text-secondary: #6b6785;
+
+  --tp-accent-pink: #ff2d78;
+  --tp-accent-purple: #4f39f6;
+  --tp-accent-purple-dark: #3b2ac4;
+  --tp-accent-emerald: #10b981;
   --tp-gold: #f2a93b;
-  --tp-surface: #ffffff;
-  --tp-surface-alt: #f6f5fc;
-  --tp-line: #e7e4f5;
-  --tp-muted: #6b6785;
+  --tp-warning: #f59e0b;
+  --tp-danger: #f43f5e;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  --color-ink: var(--tp-ink);
-  --color-primary: var(--tp-primary);
-  --color-primary-dark: var(--tp-primary-dark);
-  --color-accent: var(--tp-accent);
-  --color-gold: var(--tp-gold);
+  --color-ink: var(--tp-text-primary);
+  --color-muted: var(--tp-text-secondary);
   --color-surface: var(--tp-surface);
-  --color-surface-alt: var(--tp-surface-alt);
-  --color-line: var(--tp-line);
-  --color-muted: var(--tp-muted);
-  --color-success: var(--tp-success);
+  --color-surface-alt: var(--tp-surface-hover);
+  --color-line: var(--tp-border);
+
+  --color-primary: var(--tp-accent-purple);
+  --color-primary-dark: var(--tp-accent-purple-dark);
+  --color-accent: var(--tp-accent-pink);
+  --color-gold: var(--tp-gold);
+  --color-success: var(--tp-accent-emerald);
   --color-warning: var(--tp-warning);
   --color-danger: var(--tp-danger);
 
@@ -91,7 +72,7 @@ body {
    the hero and the rest of the page to nod to a physical torn ticket edge. */
 .tp-perforation {
   height: 1px;
-  background-image: radial-gradient(circle, var(--tp-line) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(circle, var(--tp-border) 1.5px, transparent 1.5px);
   background-size: 14px 1px;
   background-repeat: repeat-x;
 }

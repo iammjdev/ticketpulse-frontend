@@ -37,6 +37,14 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
+      <head>
+        {/* Apply persisted theme before hydration/paint to avoid a light-flash on load. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem('tp-theme');if(s){var t=JSON.parse(s).state.theme;if(t==='light'){document.documentElement.setAttribute('data-theme','light');}}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-surface text-ink">
         <TopBar />
         <Navbar />

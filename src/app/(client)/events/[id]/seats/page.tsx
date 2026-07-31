@@ -6,6 +6,7 @@ import { useQueueStore } from '@/store/useQueueStore';
 import { useSeatStore } from '@/store/useSeatStore';
 import { EVENTS, formatTHB } from '@/lib/events';
 import SeatPickerCanvas from '@/components/seat-map/SeatPickerCanvas';
+import { useDictionary } from '@/store/useLanguageStore';
 import { ArrowLeft, Lock, Loader2, AlertCircle } from 'lucide-react';
 
 const ZONE_LABEL = 'VIP Standing A/B';
@@ -15,6 +16,7 @@ export default function InteractiveSeatMapPage() {
     const router = useRouter();
     const eventId = params?.id as string;
     const event = EVENTS.find((e) => e.id === eventId);
+    const { t } = useDictionary();
 
     const { userId, zoneId, setReservationSuccess } = useQueueStore();
     const { selectedSeats, clearSelection } = useSeatStore();
@@ -90,7 +92,7 @@ export default function InteractiveSeatMapPage() {
                         className="flex items-center space-x-2 text-xs font-semibold text-muted hover:text-ink transition"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Back to Queue</span>
+                        <span>{t.seats.backToQueue}</span>
                     </button>
                     <div className="text-right">
                         <h1 className="text-lg font-bold text-ink">{event.artist} — {event.title}</h1>
@@ -132,7 +134,7 @@ export default function InteractiveSeatMapPage() {
                         ) : (
                             <>
                                 <Lock className="w-4 h-4" />
-                                <span>CONFIRM & LOCK SEATS NOW</span>
+                                <span>{t.seats.confirmSeats}</span>
                             </>
                         )}
                     </button>

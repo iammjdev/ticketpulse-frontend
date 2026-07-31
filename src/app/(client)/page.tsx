@@ -1,10 +1,15 @@
+"use client";
+
 import HeroCarousel from "@/components/home/HeroCarousel";
 import CategoryNav from "@/components/home/CategoryNav";
 import EventSection from "@/components/home/EventSection";
 import Newsletter from "@/components/home/Newsletter";
 import { EVENTS, ON_SALE, COMING_SOON } from "@/lib/events";
+import { useDictionary } from "@/store/useLanguageStore";
 
 export default function HomePage() {
+  const { t } = useDictionary();
+
   return (
       <>
         <HeroCarousel events={EVENTS} />
@@ -15,15 +20,15 @@ export default function HomePage() {
         <CategoryNav />
 
         <EventSection
-            title="On sale now"
-            description="Grab tickets before they're gone — queueing is fair, first come first served."
+            title={t.home.onSaleNow}
+            description={t.home.onSaleNowDesc}
             events={ON_SALE}
         />
 
         {COMING_SOON.length > 0 && (
             <EventSection
-                title="Coming soon"
-                description="Set a reminder and we'll notify you the moment tickets go live."
+                title={t.home.comingSoon}
+                description={t.home.comingSoonDesc}
                 events={COMING_SOON}
                 viewAllHref="/events?status=coming-soon"
             />
