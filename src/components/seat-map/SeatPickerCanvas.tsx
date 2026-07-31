@@ -3,40 +3,48 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSeatStore, Seat } from '@/store/useSeatStore';
 import { formatTHB } from '@/lib/events';
-import type { VenueLayout, SeatZone } from '@/lib/venues';
+import type { Zone } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
 import { Armchair, Minus, Plus } from 'lucide-react';
 
 interface SeatPickerCanvasProps {
-    venue: VenueLayout;
+    zones: Zone[];
+    stageLabel?: string;
 }
 
-function buildSeatedGrid(zone: SeatZone): Seat[] {
-    if (!zone.rows || !zone.seatsPerRow) return [];
+// The seat grid renders an illustrative block, not the venue's literal capacity (zones can
+// hold thousands of seats) — capped so the DOM stays small and the picker stays usable.
+const GRID_SEATS_PER_ROW = 14;
+const GRID_MAX_ROWS = 6;
+
+function buildSeatedGrid(zone: Zone): Seat[] {
+    const seatsPerRow = GRID_SEATS_PER_ROW;
+    const rowCount = Math.min(GRID_MAX_ROWS, Math.max(1, Math.ceil(zone.total_capacity / seatsPerRow)));
     const seats: Seat[] = [];
-    zone.rows.forEach((row, rowIndex) => {
-        for (let n = 1; n <= zone.seatsPerRow!; n++) {
+    for (let r = 0; r < rowCount; r++) {
+        const rowLabel = String.fromCharCode(65 + r);
+        for (let n = 1; n <= seatsPerRow; n++) {
             // Deterministic "held by another user" simulation.
-            const isHeld = (rowIndex * zone.seatsPerRow! + n) % 11 === 0;
+            const isHeld = (r * seatsPerRow + n) % 11 === 0;
             seats.push({
-                id: `${zone.id}-${row}${n}`,
+                id: `${zone.id}-${rowLabel}${n}`,
                 zoneId: zone.id,
-                row,
+                row: rowLabel,
                 number: n,
                 price: zone.price,
                 status: isHeld ? 'HELD' : 'AVAILABLE',
             });
         }
-    });
+    }
     return seats;
 }
 
-export default function SeatPickerCanvas({ venue }: SeatPickerCanvasProps) {
+export default function SeatPickerCanvas({ zones, stageLabel = 'Main Stage' }: SeatPickerCanvasProps) {
     const { selectedSeats, setSelectedZone, toggleSeatSelection, maxSeatsAllowed } = useSeatStore();
     const { t } = useDictionary();
 
-    const [activeZoneId, setActiveZoneId] = useState(venue.zones[0]?.id ?? '');
-    const activeZone = venue.zones.find((z) => z.id === activeZoneId) ?? venue.zones[0];
+    const [activeZoneId, setActiveZoneId] = useState(zones[0]?.id ?? '');
+    const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
 
     useEffect(() => {
         setSelectedZone(activeZoneId);
@@ -77,12 +85,12 @@ export default function SeatPickerCanvas({ venue }: SeatPickerCanvasProps) {
         <div className="bg-surface-alt border border-line rounded-2xl p-6 space-y-6">
             {/* Stage Indicator */}
             <div className="w-full py-3 bg-gradient-to-r from-accent to-primary text-white text-xs font-black tracking-widest text-center rounded-xl uppercase shadow-lg shadow-primary/20">
-                ★ {venue.stageLabel} ★
+                ★ {stageLabel} ★
             </div>
 
             {/* Zone Tabs */}
             <div className="flex gap-2 overflow-x-auto tp-scroll-rail pb-1">
-                {venue.zones.map((zone) => (
+                {zones.map((zone) => (
                     <button
                         key={zone.id}
                         type="button"
@@ -119,7 +127,7 @@ export default function SeatPickerCanvas({ venue }: SeatPickerCanvasProps) {
                     {/* Grid Layout of Armchairs */}
                     <div
                         className="grid gap-2.5 max-w-2xl mx-auto pt-2"
-                        style={{ gridTemplateColumns: `repeat(${Math.min(activeZone.seatsPerRow ?? 8, 16)}, minmax(0, 1fr))` }}
+                        style={{ gridTemplateColumns: `repeat(${GRID_SEATS_PER_ROW}, minmax(0, 1fr))` }}
                     >
                         {seats.map((seat) => {
                             const isSelected = selectedSeats.some((s) => s.id === seat.id);
@@ -147,6 +155,9 @@ export default function SeatPickerCanvas({ venue }: SeatPickerCanvasProps) {
                             );
                         })}
                     </div>
+                    <p className="text-[10px] text-muted text-center">
+                        Showing a preview block of this zone — {activeZone.available_seats.toLocaleString()} seats available in total.
+                    </p>
                 </>
             ) : (
                 /* Standing / general-admission quantity stepper — no fixed seat numbers */

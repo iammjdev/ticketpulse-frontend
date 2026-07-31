@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -8,8 +8,7 @@ import { useQueueStore } from '@/store/useQueueStore';
 import { useSeatStore } from '@/store/useSeatStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useQueueSSE } from '@/hooks/useQueueSSE';
-import { EVENTS } from '@/lib/events';
-import { getVenue } from '@/lib/venues';
+import { fetchEventById, type EventDetail } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
 import { Ticket, Users, CheckCircle2, AlertCircle, Loader2, ArrowRight, LogIn } from 'lucide-react';
 
@@ -17,9 +16,23 @@ export default function VirtualQueuePage() {
     const params = useParams();
     const router = useRouter();
     const eventIdFromUrl = params?.eventId as string;
-    const event = EVENTS.find((e) => e.id === eventIdFromUrl);
-    const defaultZoneId = event ? getVenue(event.venueId)?.zones[0]?.id ?? '' : '';
+    const [event, setEvent] = useState<EventDetail | null>(null);
+    const defaultZoneId = event?.zones[0]?.id ?? '';
     const { t } = useDictionary();
+
+    useEffect(() => {
+        let cancelled = false;
+        fetchEventById(eventIdFromUrl)
+            .then((res) => {
+                if (!cancelled) setEvent(res.event);
+            })
+            .catch(() => {
+                /* keep event null — header falls back to a truncated id */
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [eventIdFromUrl]);
 
     const { user } = useAuthStore();
     const {

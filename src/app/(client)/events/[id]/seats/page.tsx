@@ -1,25 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
 import { useSeatStore } from '@/store/useSeatStore';
-import { EVENTS, formatTHB } from '@/lib/events';
-import { getVenue } from '@/lib/venues';
+import { formatTHB } from '@/lib/events';
+import { fetchEventById, apiFetch, ApiError, type EventDetail } from '@/lib/api';
 import SeatPickerCanvas from '@/components/seat-map/SeatPickerCanvas';
 import { useDictionary } from '@/store/useLanguageStore';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import IdentityVerificationModal from '@/components/auth/IdentityVerificationModal';
-import { apiFetch, ApiError } from '@/lib/api';
 import { ArrowLeft, Lock, Loader2, AlertCircle } from 'lucide-react';
+
+function SeatsSkeleton() {
+    return (
+        <main className="min-h-screen bg-surface text-ink p-4 sm:p-8 flex flex-col items-center">
+            <div className="max-w-4xl w-full space-y-6 animate-pulse">
+                <div className="h-10 bg-surface-alt rounded-xl" />
+                <div className="h-96 bg-surface-alt border border-line rounded-2xl" />
+                <div className="h-20 bg-surface-alt border border-line rounded-2xl" />
+            </div>
+        </main>
+    );
+}
 
 function SeatMapContent() {
     const params = useParams();
     const router = useRouter();
     const eventId = params?.id as string;
-    const event = EVENTS.find((e) => e.id === eventId);
-    const venue = event ? getVenue(event.venueId) : undefined;
     const { t } = useDictionary();
+
+    const [event, setEvent] = useState<EventDetail | null>(null);
+    const [notFoundFlag, setNotFoundFlag] = useState(false);
 
     const { userId, setReservationSuccess } = useQueueStore();
     const { selectedZoneId, selectedSeats, clearSelection } = useSeatStore();
@@ -28,11 +40,30 @@ function SeatMapContent() {
     const [bookingError, setBookingError] = useState<string | null>(null);
     const [showIdModal, setShowIdModal] = useState(false);
 
-    if (!event || !venue) {
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetchEventById(eventId);
+                if (!cancelled) setEvent(res.event);
+            } catch {
+                if (!cancelled) setNotFoundFlag(true);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [eventId]);
+
+    if (notFoundFlag) {
         notFound();
     }
 
-    const activeZone = venue.zones.find((z) => z.id === selectedZoneId) ?? venue.zones[0];
+    if (!event) {
+        return <SeatsSkeleton />;
+    }
+
+    const activeZone = event.zones.find((z) => z.id === selectedZoneId) ?? event.zones[0];
 
     // Trigger Atomic Seat Reservation API
     const handleReserveTickets = async () => {
@@ -40,6 +71,7 @@ function SeatMapContent() {
             setBookingError(t.seats.selectAtLeastOne);
             return;
         }
+        if (!activeZone) return;
 
         setIsReserving(true);
         setBookingError(null);
@@ -60,7 +92,7 @@ function SeatMapContent() {
 
             const seatIds = selectedSeats.map((s) => `${s.row}${s.number}`);
             setReservationSuccess(data.order_id ?? crypto.randomUUID(), {
-                eventTitle: `${event.artist} — ${event.title}`,
+                eventTitle: event.title,
                 zoneLabel: activeZone.name,
                 seatIds,
                 amount: totalAmount,
@@ -98,8 +130,8 @@ function SeatMapContent() {
                         <span>{t.seats.backToQueue}</span>
                     </button>
                     <div className="text-right">
-                        <h1 className="text-lg font-bold text-ink">{event.artist} — {event.title}</h1>
-                        <p className="text-xs text-primary font-mono">{event.venue}, {event.city}</p>
+                        <h1 className="text-lg font-bold text-ink">{event.title}</h1>
+                        <p className="text-xs text-primary font-mono">{event.venue.name}, {event.venue.location}</p>
                     </div>
                 </div>
 
@@ -112,7 +144,7 @@ function SeatMapContent() {
                 )}
 
                 {/* Interactive Seat Picker Canvas Component */}
-                <SeatPickerCanvas venue={venue} />
+                <SeatPickerCanvas zones={event.zones} />
 
                 {/* Checkout Bar Footer */}
                 <div className="bg-surface-alt border border-line p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xl">

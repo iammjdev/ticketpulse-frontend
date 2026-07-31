@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
     apiFetch,
     updateUserProfile,
+    changeUserPassword,
     ApiError,
     clearSession,
     getStoredToken,
@@ -80,7 +81,7 @@ interface AuthState {
     resendOtp: (email: string) => Promise<AuthResult>;
     fetchMe: () => Promise<void>;
     updateProfile: (data: Partial<UserProfile>) => Promise<AuthResult>;
-    changePassword: (newPassword: string) => AuthResult;
+    changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResult>;
     logout: () => void;
 }
 
@@ -189,10 +190,19 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         }
     },
 
-    changePassword: () => {
-        // No password-change endpoint on the backend yet; local-only acknowledgement.
+    changePassword: async (currentPassword, newPassword) => {
         if (!get().user) return { ok: false, error: 'Not signed in.' };
-        return { ok: true };
+        try {
+            await changeUserPassword(currentPassword, newPassword);
+            return { ok: true };
+        } catch (err) {
+            return {
+                ok: false,
+                error: err instanceof ApiError && err.message === 'INVALID_CURRENT_PASSWORD'
+                    ? 'Your current password is incorrect.'
+                    : errorMessage(err, 'Failed to update password.'),
+            };
+        }
     },
 
     logout: () => {

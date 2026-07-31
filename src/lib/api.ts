@@ -87,6 +87,8 @@ export interface OrderRecord {
     status: OrderStatus;
     created_at: string;
     checked_in_at: string | null;
+    /** HMAC-SHA256(order id) — embedded in the ticket's QR payload and re-verified at the gate. */
+    signature: string;
 }
 
 /** Fetches the authenticated user's real order history. */
@@ -108,10 +110,116 @@ export function updateUserProfile(payload: UpdateProfilePayload) {
     });
 }
 
-/** Gate-side scan: validates an order id and checks the ticket in. ADMIN/GATE_STAFF only. */
-export function verifyTicketScan(orderId: string) {
-    return apiFetch<{ order: OrderRecord; holder?: { full_name: string; email: string } }>('/api/v1/tickets/verify', {
+/** Changes the authenticated user's password after verifying the current one. */
+export function changeUserPassword(currentPassword: string, newPassword: string) {
+    return apiFetch<{ message: string }>('/api/v1/users/password', {
+        method: 'PUT',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    });
+}
+
+/** The exact JSON shape encoded into each ticket's QR code. */
+export interface TicketQRPayload {
+    ticket_id: string;
+    sig: string;
+    ts: number;
+}
+
+export function buildTicketQRPayload(order: OrderRecord, ts: number): TicketQRPayload {
+    return { ticket_id: order.id, sig: order.signature, ts };
+}
+
+export interface VerifyTicketResult {
+    ticket_id: string;
+    user_name: string;
+    event_title: string;
+    zone_name: string | null;
+    checked_in_at: string | null;
+    status: OrderStatus;
+}
+
+/** Gate-side scan: authenticates the QR payload's HMAC signature and checks the ticket in.
+ * ADMIN/GATE_STAFF only. */
+export function verifyTicketScan(ticketId: string, signature: string) {
+    return apiFetch<VerifyTicketResult>('/api/v1/tickets/verify', {
         method: 'POST',
-        body: JSON.stringify({ order_id: orderId }),
+        body: JSON.stringify({ ticket_id: ticketId, signature }),
+    });
+}
+
+export type EventStatus = 'UPCOMING' | 'PRE_WAITING' | 'LIVE' | 'ENDED';
+
+/** List-view shape returned by GET /api/v1/events. */
+export interface EventSummary {
+    id: string;
+    title: string;
+    banner_url: string;
+    event_date: string;
+    status: EventStatus;
+    venue_name: string;
+    venue_location: string;
+    min_price: number;
+}
+
+export interface Venue {
+    id: string;
+    name: string;
+    location: string;
+    capacity: number;
+}
+
+export interface Zone {
+    id: string;
+    name: string;
+    type: 'SEATED' | 'STANDING';
+    price: number;
+    total_capacity: number;
+    available_seats: number;
+}
+
+/** Detail shape returned by GET /api/v1/events/:id — joined with venue and ticket zones. */
+export interface EventDetail {
+    id: string;
+    title: string;
+    description: string;
+    banner_url: string;
+    event_date: string;
+    status: EventStatus;
+    venue: Venue;
+    zones: Zone[];
+}
+
+/** Fetches all non-ENDED events, ordered by upcoming date. */
+export function fetchEvents() {
+    return apiFetch<{ events: EventSummary[] }>('/api/v1/events');
+}
+
+/** Fetches a single event joined with its venue and ticket zones. */
+export function fetchEventById(eventId: string) {
+    return apiFetch<{ event: EventDetail }>(`/api/v1/events/${eventId}`);
+}
+
+export interface CreateEventZonePayload {
+    name: string;
+    type: 'SEATED' | 'STANDING';
+    price: number;
+    total_capacity: number;
+}
+
+export interface CreateEventPayload {
+    venue_id: string;
+    title: string;
+    description: string;
+    banner_url: string;
+    event_date: string;
+    status: EventStatus;
+    zones: CreateEventZonePayload[];
+}
+
+/** Creates a new event + zones and pre-warms their Redis stock. ADMIN only. */
+export function createAdminEvent(payload: CreateEventPayload) {
+    return apiFetch<{ event: EventDetail }>('/api/v1/admin/events', {
+        method: 'POST',
+        body: JSON.stringify(payload),
     });
 }

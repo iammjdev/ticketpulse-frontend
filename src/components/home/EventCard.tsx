@@ -2,19 +2,19 @@
 
 import Link from "next/link";
 import { MapPin, CalendarDays, ArrowRight, Bell } from "lucide-react";
-import { TicketEvent, formatTHB } from "@/lib/events";
+import { type DisplayEvent, type QueueState, formatTHB } from "@/lib/events";
 import { cn } from "@/lib/utils";
 import { useDictionary } from "@/store/useLanguageStore";
 import type { Dictionary } from "@/lib/i18n/dictionary";
 
-const QUEUE_BADGE_STYLE: Record<TicketEvent["queueState"], { className: string; pulse?: boolean }> = {
+const QUEUE_BADGE_STYLE: Record<QueueState, { className: string; pulse?: boolean }> = {
   "on-sale": { className: "bg-success/15 text-success border-success/30" },
   "high-traffic": { className: "bg-danger/15 text-danger border-danger/30", pulse: true },
   "coming-soon": { className: "bg-gold/15 text-gold border-gold/30" },
   "sold-out": { className: "bg-surface-alt text-muted border-line" },
 };
 
-function badgeLabel(state: TicketEvent["queueState"], t: Dictionary) {
+function badgeLabel(state: QueueState, t: Dictionary) {
   switch (state) {
     case "on-sale":
       return t.home.statusAvailable;
@@ -27,7 +27,7 @@ function badgeLabel(state: TicketEvent["queueState"], t: Dictionary) {
   }
 }
 
-export default function EventCard({ event }: { event: TicketEvent }) {
+export default function EventCard({ event }: { event: DisplayEvent }) {
   const { t } = useDictionary();
   const badge = QUEUE_BADGE_STYLE[event.queueState];
   const isComingSoon = event.queueState === "coming-soon";
@@ -63,10 +63,7 @@ export default function EventCard({ event }: { event: TicketEvent }) {
         </div>
 
         <div className="relative">
-          <p className="font-display text-white/70 text-xs font-semibold tracking-widest uppercase">
-            {event.artist}
-          </p>
-          <h3 className="font-display text-white text-xl font-bold leading-tight mt-1">
+          <h3 className="font-display text-white text-xl font-bold leading-tight">
             {event.title}
           </h3>
         </div>
@@ -77,11 +74,11 @@ export default function EventCard({ event }: { event: TicketEvent }) {
         <div className="space-y-1.5 text-xs text-muted">
           <div className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-            <span className="truncate">{event.venue}</span>
+            <span className="truncate">{event.venueName}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <CalendarDays className="h-3.5 w-3.5 text-accent shrink-0" />
-            <span>{event.dateRange}</span>
+            <span>{event.dateLabel}</span>
           </div>
         </div>
 

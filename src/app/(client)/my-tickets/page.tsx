@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { getMyOrders, type OrderRecord } from '@/lib/api';
+import { getMyOrders, buildTicketQRPayload, type OrderRecord } from '@/lib/api';
 import { formatTHB } from '@/lib/events';
 import { useDictionary } from '@/store/useLanguageStore';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import {
     Ticket,
-    QrCode,
     RefreshCw,
     ArrowLeft,
     Calendar,
@@ -23,7 +23,7 @@ import {
 const STATUS_BADGE_CLASS: Record<OrderRecord['status'], string> = {
     PENDING: 'bg-gold/15 text-gold border-gold/30',
     COMPLETED: 'bg-success/15 text-success border-success/30',
-    CHECKED_IN: 'bg-primary/15 text-primary border-primary/30',
+    CHECKED_IN: 'bg-line/50 text-muted border-line',
     CANCELLED: 'bg-danger/15 text-danger border-danger/30',
     EXPIRED: 'bg-line/40 text-muted border-line',
 };
@@ -36,9 +36,25 @@ const STATUS_LABEL: Record<OrderRecord['status'], string> = {
     EXPIRED: 'EXPIRED',
 };
 
+const STATUS_DESCRIPTION: Record<OrderRecord['status'], string> = {
+    PENDING: 'Payment processing',
+    COMPLETED: 'Ready for Event',
+    CHECKED_IN: 'Used / Checked-in',
+    CANCELLED: 'Invalid / Cancelled',
+    EXPIRED: 'Expired',
+};
+
 function OrderCard({ order, countdown }: { order: OrderRecord; countdown: number }) {
     const { t } = useDictionary();
     const eventDate = new Date(order.event_date);
+
+    // Rotates the QR payload's `ts` field every 30s (anti-screenshot) without calling
+    // Date.now() during render.
+    const [tsBucket, setTsBucket] = useState(() => Math.floor(Date.now() / 30000));
+    useEffect(() => {
+        const timer = setInterval(() => setTsBucket(Math.floor(Date.now() / 30000)), 1000);
+        return () => clearInterval(timer);
+    }, []);
 
     return (
         <div className="bg-surface-alt border border-line rounded-3xl overflow-hidden shadow-2xl">
@@ -59,19 +75,32 @@ function OrderCard({ order, countdown }: { order: OrderRecord; countdown: number
 
             {/* Ticket Body Details */}
             <div className="p-6 space-y-6 bg-surface">
-                <div className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full border ${STATUS_BADGE_CLASS[order.status]}`}>
-                    {STATUS_LABEL[order.status]}
+                <div className="flex items-center gap-2">
+                    <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full border ${STATUS_BADGE_CLASS[order.status]}`}>
+                        {STATUS_LABEL[order.status]}
+                    </span>
+                    <span className="text-[10px] text-muted font-medium">{STATUS_DESCRIPTION[order.status]}</span>
                 </div>
-                {order.status !== 'CHECKED_IN' && (
+                {order.status === 'COMPLETED' && (
                     <div className="bg-surface-alt border border-line p-6 rounded-2xl text-center space-y-4 shadow-inner relative">
                         <div className="w-44 h-44 mx-auto bg-white p-3 rounded-2xl flex flex-col items-center justify-center shadow-lg relative">
-                            <QrCode className="w-36 h-36 text-zinc-900" />
+                            <QRCodeSVG
+                                value={JSON.stringify(buildTicketQRPayload(order, tsBucket))}
+                                size={152}
+                                level="M"
+                            />
                         </div>
                         <div className="inline-flex items-center space-x-1.5 bg-surface px-3 py-1.5 rounded-full border border-line text-[10px] font-mono text-primary">
                             <RefreshCw className="w-3 h-3 animate-spin" />
                             <span>{t.tickets.refreshIn}: <strong className="text-ink">{countdown}s</strong></span>
                         </div>
                         <p className="text-[10px] text-muted">{t.tickets.antiScreenshot}</p>
+                    </div>
+                )}
+                {(order.status === 'CANCELLED' || order.status === 'EXPIRED') && (
+                    <div className="bg-danger/10 border border-danger/30 p-6 rounded-2xl text-center space-y-2">
+                        <TicketX className="w-10 h-10 text-danger mx-auto" />
+                        <p className="text-xs font-bold text-danger">{STATUS_DESCRIPTION[order.status]}</p>
                     </div>
                 )}
 

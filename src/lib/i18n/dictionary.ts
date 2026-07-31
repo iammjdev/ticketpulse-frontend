@@ -33,6 +33,7 @@ export interface Dictionary {
         nationalId: string;
         nationalIdHint: string;
         nationalIdOptionalHint: string;
+        nationalIdInvalid: string;
         optional: string;
         termsAgreement: string;
         mustAgreeToTerms: string;
@@ -74,6 +75,7 @@ export interface Dictionary {
         smsAlerts: string;
         saveChanges: string;
         security: string;
+        currentPassword: string;
         newPassword: string;
         passwordChanged: string;
         passwordChangeError: string;
@@ -199,6 +201,7 @@ const en: Dictionary = {
         nationalId: 'Thai National ID / Passport No.',
         nationalIdHint: 'Required for gate check-in — must match the ID presented at entry.',
         nationalIdOptionalHint: 'Optional for now — you can add it anytime in Settings. Some high-demand events require it before booking.',
+        nationalIdInvalid: 'National ID must be exactly 13 numeric digits.',
         optional: 'Optional',
         termsAgreement: 'I agree to the Terms of Service and Privacy Policy.',
         mustAgreeToTerms: 'Please agree to the Terms of Service to continue.',
@@ -240,6 +243,7 @@ const en: Dictionary = {
         smsAlerts: 'SMS on-sale alerts',
         saveChanges: 'Save changes',
         security: 'Security',
+        currentPassword: 'Current password',
         newPassword: 'New password',
         passwordChanged: 'Password updated successfully.',
         passwordChangeError: 'Unable to update password.',
@@ -365,6 +369,7 @@ const th: Dictionary = {
         nationalId: 'เลขบัตรประชาชน / หนังสือเดินทาง',
         nationalIdHint: 'จำเป็นสำหรับการตรวจสอบที่ประตูทางเข้า — ต้องตรงกับบัตรที่แสดง ณ จุดเข้างาน',
         nationalIdOptionalHint: 'ยังไม่จำเป็นตอนนี้ — เพิ่มได้ภายหลังในหน้าตั้งค่า อีเวนต์ที่มีความต้องการสูงบางงานอาจต้องใช้ก่อนจอง',
+        nationalIdInvalid: 'เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลักเท่านั้น',
         optional: 'ไม่บังคับ',
         termsAgreement: 'ฉันยอมรับข้อกำหนดการให้บริการและนโยบายความเป็นส่วนตัว',
         mustAgreeToTerms: 'กรุณายอมรับข้อกำหนดการให้บริการก่อนดำเนินการต่อ',
@@ -406,6 +411,7 @@ const th: Dictionary = {
         smsAlerts: 'แจ้งเตือน SMS เปิดจำหน่าย',
         saveChanges: 'บันทึกการเปลี่ยนแปลง',
         security: 'ความปลอดภัย',
+        currentPassword: 'รหัสผ่านปัจจุบัน',
         newPassword: 'รหัสผ่านใหม่',
         passwordChanged: 'อัปเดตรหัสผ่านเรียบร้อยแล้ว',
         passwordChangeError: 'ไม่สามารถอัปเดตรหัสผ่านได้',

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { TicketEvent } from "@/lib/events";
+import type { DisplayEvent } from "@/lib/events";
 import EventCard from "./EventCard";
 import { useDictionary } from "@/store/useLanguageStore";
 
@@ -14,7 +14,7 @@ export default function EventSection({
 }: {
   title: string;
   description?: string;
-  events: TicketEvent[];
+  events: DisplayEvent[];
   viewAllHref?: string;
 }) {
   const { t } = useDictionary();

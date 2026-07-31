@@ -26,13 +26,14 @@ export default function IdentityVerificationModal({ open, onClose, onVerified }:
         e.preventDefault();
         setError(null);
 
-        if (nationalId.trim().length < 5) {
-            setError('Enter a valid National ID / Passport number.');
+        const digits = nationalId.replace(/\D/g, '');
+        if (digits.length !== 13) {
+            setError('National ID must be exactly 13 numeric digits.');
             return;
         }
 
         setIsSubmitting(true);
-        const result = await updateProfile({ nationalId: nationalId.trim() });
+        const result = await updateProfile({ nationalId: digits });
         setIsSubmitting(false);
 
         if (result.ok) {

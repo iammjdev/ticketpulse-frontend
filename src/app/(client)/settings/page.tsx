@@ -19,6 +19,7 @@ export default function SettingsPage() {
     const [saveError, setSaveError] = useState<string | null>(null);
     const [isSavingDetails, setIsSavingDetails] = useState(false);
 
+    const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -27,11 +28,20 @@ export default function SettingsPage() {
 
     if (!user) return null; // ProtectedRoute redirects before this renders
 
+    const nationalIdDigits = nationalId.replace(/\D/g, '');
+    const nationalIdValid = nationalIdDigits.length === 0 || nationalIdDigits.length === 13;
+
     const handleSaveDetails = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaveError(null);
+
+        if (!nationalIdValid) {
+            setSaveError(t.auth.nationalIdInvalid);
+            return;
+        }
+
         setIsSavingDetails(true);
-        const result = await updateProfile({ name: fullName, phone, nationalId });
+        const result = await updateProfile({ name: fullName, phone, nationalId: nationalIdDigits });
         setIsSavingDetails(false);
         if (result.ok) {
             setSavedMessage(t.settings.savedMessage);
@@ -56,9 +66,10 @@ export default function SettingsPage() {
         }
 
         setIsSavingPassword(true);
-        const result = changePassword(newPassword);
+        const result = await changePassword(currentPassword, newPassword);
         setIsSavingPassword(false);
         if (result.ok) {
+            setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
             setPasswordSaved(true);
@@ -149,13 +160,26 @@ export default function SettingsPage() {
                             <input
                                 id="nationalId"
                                 type="text"
+                                inputMode="numeric"
                                 value={nationalId}
                                 onChange={(e) => setNationalId(e.target.value)}
-                                className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                                aria-invalid={!nationalIdValid}
+                                className={`w-full rounded-xl border bg-surface pl-9 pr-20 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 ${
+                                    nationalIdValid ? 'border-line focus:border-primary' : 'border-danger focus:border-danger'
+                                }`}
                                 placeholder="1-2345-67890-12-3"
                             />
+                            <span
+                                className={`absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono ${
+                                    nationalIdValid ? 'text-muted' : 'text-danger'
+                                }`}
+                            >
+                                {nationalIdDigits.length}/13
+                            </span>
                         </div>
-                        <p className="text-[10px] text-muted">{t.auth.nationalIdHint}</p>
+                        <p className={`text-[10px] ${nationalIdValid ? 'text-muted' : 'text-danger'}`}>
+                            {nationalIdValid ? t.auth.nationalIdHint : t.auth.nationalIdInvalid}
+                        </p>
                     </div>
 
                     <div className="space-y-2 pt-2 border-t border-line">
@@ -205,6 +229,23 @@ export default function SettingsPage() {
                             <span>{t.settings.passwordChanged}</span>
                         </div>
                     )}
+
+                    <div className="space-y-1.5">
+                        <label htmlFor="currentPassword" className="block text-xs font-semibold text-ink">{t.settings.currentPassword}</label>
+                        <div className="relative">
+                            <Lock className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                id="currentPassword"
+                                type="password"
+                                required
+                                autoComplete="current-password"
+                                value={currentPassword}
+                                onChange={(e) => setCurrentPassword(e.target.value)}
+                                className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                                placeholder="••••••••"
+                            />
+                        </div>
+                    </div>
 
                     <div className="space-y-1.5">
                         <label htmlFor="newPassword" className="block text-xs font-semibold text-ink">{t.settings.newPassword}</label>
