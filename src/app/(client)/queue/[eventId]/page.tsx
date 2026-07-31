@@ -2,25 +2,26 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
 import { useSeatStore } from '@/store/useSeatStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useQueueSSE } from '@/hooks/useQueueSSE';
 import { EVENTS } from '@/lib/events';
+import { getVenue } from '@/lib/venues';
 import { useDictionary } from '@/store/useLanguageStore';
-import { Ticket, Users, CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
-
-const DEFAULT_ZONE_ID = '22222222-2222-2222-2222-222222222222';
+import { Ticket, Users, CheckCircle2, AlertCircle, Loader2, ArrowRight, LogIn } from 'lucide-react';
 
 export default function VirtualQueuePage() {
     const params = useParams();
     const router = useRouter();
     const eventIdFromUrl = params?.eventId as string;
     const event = EVENTS.find((e) => e.id === eventIdFromUrl);
+    const defaultZoneId = event ? getVenue(event.venueId)?.zones[0]?.id ?? '' : '';
     const { t } = useDictionary();
 
-    const { currentUser } = useAuthStore();
+    const { user } = useAuthStore();
     const {
         status,
         queuePosition,
@@ -40,9 +41,10 @@ export default function VirtualQueuePage() {
     // Handle Joining Queue — identity comes straight from the active mock account,
     // no manual UUID entry needed for testing multi-session bookings.
     const handleJoinQueue = async () => {
+        if (!user) return;
         setIsSubmitting(true);
-        setIdentity(eventIdFromUrl, DEFAULT_ZONE_ID, currentUser.id);
-        setSelectedZone(DEFAULT_ZONE_ID);
+        setIdentity(eventIdFromUrl, defaultZoneId, user.id);
+        setSelectedZone(defaultZoneId);
 
         try {
             const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
@@ -51,7 +53,7 @@ export default function VirtualQueuePage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     event_id: eventIdFromUrl,
-                    user_id: currentUser.id,
+                    user_id: user.id,
                 }),
             });
 
@@ -91,12 +93,12 @@ export default function VirtualQueuePage() {
                 </div>
 
                 {/* Status: IDLE — confirm active account, no manual UUID entry */}
-                {status === 'IDLE' && (
+                {status === 'IDLE' && user && (
                     <div className="space-y-4">
                         <div className="flex items-center gap-3 bg-surface border border-line rounded-xl p-3">
                             <Image
-                                src={currentUser.avatar}
-                                alt={currentUser.name}
+                                src={user.avatar}
+                                alt={user.name}
                                 width={40}
                                 height={40}
                                 className="rounded-full object-cover"
@@ -104,15 +106,12 @@ export default function VirtualQueuePage() {
                             />
                             <div className="min-w-0">
                                 <span className="block text-[10px] uppercase tracking-wider text-muted">{t.queue.joiningAs}</span>
-                                <span className="block text-sm font-semibold text-ink truncate">{currentUser.name}</span>
+                                <span className="block text-sm font-semibold text-ink truncate">{user.name}</span>
                             </div>
                             <span className="ml-auto text-[10px] font-bold px-2 py-1 rounded-full bg-gold/15 text-gold border border-gold/30">
-                                {currentUser.memberTier}
+                                {user.memberTier}
                             </span>
                         </div>
-                        <p className="text-[11px] text-muted">
-                            {t.queue.switchAccountsHint}
-                        </p>
                         <button
                             type="button"
                             onClick={handleJoinQueue}
@@ -128,6 +127,20 @@ export default function VirtualQueuePage() {
                                 </>
                             )}
                         </button>
+                    </div>
+                )}
+
+                {/* Status: IDLE, not authenticated — must log in before joining */}
+                {status === 'IDLE' && !user && (
+                    <div className="space-y-4 text-center py-4">
+                        <p className="text-sm text-muted">{t.auth.mustLoginToJoinQueue}</p>
+                        <Link
+                            href={`/login?redirect=${encodeURIComponent(`/queue/${eventIdFromUrl}`)}`}
+                            className="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-bold py-3.5 rounded-xl transition duration-200 text-xs shadow-lg shadow-primary/30"
+                        >
+                            <LogIn className="w-4 h-4" />
+                            <span>{t.auth.login}</span>
+                        </Link>
                     </div>
                 )}
 

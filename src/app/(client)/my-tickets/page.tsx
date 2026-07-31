@@ -6,6 +6,7 @@ import { useQueueStore } from '@/store/useQueueStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { formatTHB } from '@/lib/events';
 import { useDictionary } from '@/store/useLanguageStore';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import {
     Ticket,
     QrCode,
@@ -17,9 +18,9 @@ import {
     Download
 } from 'lucide-react';
 
-export default function MyTicketsPage() {
+function MyTicketsContent() {
     const { orderId, orderSummary } = useQueueStore();
-    const { currentUser } = useAuthStore();
+    const { user } = useAuthStore();
     const { t } = useDictionary();
 
     // Anti-Screenshot Dynamic Rotating QR Code Security Simulation (Refreshes every 30s)
@@ -32,6 +33,8 @@ export default function MyTicketsPage() {
 
         return () => clearInterval(timer);
     }, []);
+
+    if (!user) return null; // ProtectedRoute redirects before this renders
 
     return (
         <main className="min-h-screen bg-surface text-ink p-4 sm:p-8 flex flex-col items-center justify-center">
@@ -61,13 +64,13 @@ export default function MyTicketsPage() {
                             <span className="text-[10px] uppercase font-bold tracking-widest bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
                                 {t.tickets.officialEntryPass}
                             </span>
-                            <span className="text-xs font-mono font-bold text-gold">{currentUser.memberTier}</span>
+                            <span className="text-xs font-mono font-bold text-gold">{user.memberTier}</span>
                         </div>
 
                         <h1 className="text-xl font-black tracking-tight pt-1">
                             {orderSummary?.eventTitle ?? t.tickets.noActiveTicket}
                         </h1>
-                        <p className="text-xs opacity-90 font-medium">{currentUser.name}</p>
+                        <p className="text-xs opacity-90 font-medium">{user.name}</p>
                     </div>
 
                     {/* Ticket Body Details */}
@@ -141,5 +144,13 @@ export default function MyTicketsPage() {
 
             </div>
         </main>
+    );
+}
+
+export default function MyTicketsPage() {
+    return (
+        <ProtectedRoute>
+            <MyTicketsContent />
+        </ProtectedRoute>
     );
 }

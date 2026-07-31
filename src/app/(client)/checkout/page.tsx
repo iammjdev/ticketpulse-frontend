@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
 import { formatTHB } from '@/lib/events';
 import { useDictionary } from '@/store/useLanguageStore';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import {
     Clock,
     QrCode,
@@ -16,7 +17,7 @@ import {
 
 const HOLD_SECONDS = 600; // Mirrors the backend's Redis seat-lock TTL (not exposed via API yet)
 
-export default function CheckoutPage() {
+function CheckoutContent() {
     const router = useRouter();
     const { orderId, orderSummary } = useQueueStore();
     const { t } = useDictionary();
@@ -142,5 +143,13 @@ export default function CheckoutPage() {
 
             </div>
         </main>
+    );
+}
+
+export default function CheckoutPage() {
+    return (
+        <ProtectedRoute>
+            <CheckoutContent />
+        </ProtectedRoute>
     );
 }

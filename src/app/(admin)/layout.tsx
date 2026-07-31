@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/useAuthStore';
 import {
     LayoutDashboard,
     Activity,
@@ -11,11 +12,38 @@ import {
     Server,
     Cpu,
     Database,
-    ArrowLeft
+    ArrowLeft,
+    Loader2
 } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const router = useRouter();
+    const { user, isAuthenticated } = useAuthStore();
+    const isLoginPage = pathname === '/admin/login';
+    const isAuthorizedAdmin = isAuthenticated && user?.role === 'ADMIN';
+
+    useEffect(() => {
+        if (isLoginPage) return;
+        if (!isAuthenticated) {
+            router.replace('/admin/login');
+        } else if (user?.role !== 'ADMIN') {
+            router.replace('/');
+        }
+    }, [isLoginPage, isAuthenticated, user, router]);
+
+    // Admin login itself renders bare, without the staff-only chrome/guard below.
+    if (isLoginPage) {
+        return <>{children}</>;
+    }
+
+    if (!isAuthorizedAdmin) {
+        return (
+            <div className="min-h-screen grid place-items-center bg-surface">
+                <Loader2 className="h-6 w-6 text-primary animate-spin" />
+            </div>
+        );
+    }
 
     const navItems = [
         { label: 'Metrics Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },

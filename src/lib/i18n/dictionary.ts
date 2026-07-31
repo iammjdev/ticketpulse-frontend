@@ -8,6 +8,66 @@ export interface Dictionary {
         myPasses: string;
         adminBackstage: string;
         switchAccount: string;
+        theme: string;
+        language: string;
+    };
+    auth: {
+        login: string;
+        register: string;
+        logout: string;
+        email: string;
+        password: string;
+        confirmPassword: string;
+        showPassword: string;
+        hidePassword: string;
+        loginTitle: string;
+        loginSubtitle: string;
+        loginError: string;
+        demoHint: string;
+        noAccount: string;
+        registerTitle: string;
+        registerSubtitle: string;
+        registerError: string;
+        fullName: string;
+        phone: string;
+        nationalId: string;
+        nationalIdHint: string;
+        termsAgreement: string;
+        mustAgreeToTerms: string;
+        passwordMismatch: string;
+        passwordTooShort: string;
+        alreadyHaveAccount: string;
+        mustLoginToJoinQueue: string;
+        adminOnlyPortal: string;
+        adminLoginTitle: string;
+        adminLoginSubtitle: string;
+        adminLoginCta: string;
+        adminDemoHint: string;
+    };
+    profile: {
+        title: string;
+        editSettings: string;
+        member: string;
+        nationalId: string;
+        nationalIdNote: string;
+        paymentMethods: string;
+        paymentMethodsNote: string;
+        myTicketsQuickLink: string;
+    };
+    settings: {
+        title: string;
+        accountDetails: string;
+        savedMessage: string;
+        emailLocked: string;
+        emailPreferences: string;
+        marketingEmails: string;
+        smsAlerts: string;
+        saveChanges: string;
+        security: string;
+        newPassword: string;
+        passwordChanged: string;
+        passwordChangeError: string;
+        changePassword: string;
     };
     home: {
         featured: string;
@@ -59,6 +119,15 @@ export interface Dictionary {
         totalAmount: string;
         confirmSeats: string;
         backToQueue: string;
+        standing: string;
+        seated: string;
+        standingHint: string;
+        maxTickets: string;
+        selectAtLeastOne: string;
+        soldOutError: string;
+        reservationFailed: string;
+        connectionFailed: string;
+        totalLockReservation: string;
     };
     checkout: {
         expirationTimer: string;
@@ -95,6 +164,66 @@ const en: Dictionary = {
         myPasses: 'My Passes',
         adminBackstage: 'Admin Backstage',
         switchAccount: 'Switch account (demo)',
+        theme: 'Theme',
+        language: 'Language',
+    },
+    auth: {
+        login: 'Log in',
+        register: 'Register',
+        logout: 'Log out',
+        email: 'Email',
+        password: 'Password',
+        confirmPassword: 'Confirm password',
+        showPassword: 'Show password',
+        hidePassword: 'Hide password',
+        loginTitle: 'Welcome back',
+        loginSubtitle: 'Log in to continue booking.',
+        loginError: 'Something went wrong. Please try again.',
+        demoHint: 'Demo account: user@ticketpulse.com, password user123456.',
+        noAccount: "Don't have an account?",
+        registerTitle: 'Create your account',
+        registerSubtitle: 'Sign up to join the queue and book tickets.',
+        registerError: 'Something went wrong. Please try again.',
+        fullName: 'Full name',
+        phone: 'Phone number',
+        nationalId: 'Thai National ID / Passport No.',
+        nationalIdHint: 'Required for gate check-in — must match the ID presented at entry.',
+        termsAgreement: 'I agree to the Terms of Service and Privacy Policy.',
+        mustAgreeToTerms: 'Please agree to the Terms of Service to continue.',
+        passwordMismatch: 'Passwords do not match.',
+        passwordTooShort: 'Password must be at least 8 characters.',
+        alreadyHaveAccount: 'Already have an account?',
+        mustLoginToJoinQueue: 'Log in to join the virtual queue.',
+        adminOnlyPortal: 'This portal is for TicketPulse staff only.',
+        adminLoginTitle: 'Backstage Staff Login',
+        adminLoginSubtitle: 'Restricted access — TicketPulse admin staff only.',
+        adminLoginCta: 'Enter Backstage',
+        adminDemoHint: 'Demo admin account: admin@ticketpulse.com, password admin123456.',
+    },
+    profile: {
+        title: 'My Profile',
+        editSettings: 'Edit settings',
+        member: 'Member',
+        nationalId: 'National ID',
+        nationalIdNote: 'Masked for security — shown in full only at the gate.',
+        paymentMethods: 'Payment methods',
+        paymentMethodsNote: 'Linked for fast PromptPay checkout.',
+        myTicketsQuickLink: 'View my tickets',
+    },
+    settings: {
+        title: 'Account Settings',
+        accountDetails: 'Account details',
+        savedMessage: 'Your changes have been saved.',
+        emailLocked: 'Email is used to sign in and cannot be changed here.',
+        emailPreferences: 'Email preferences',
+        marketingEmails: 'Marketing emails',
+        smsAlerts: 'SMS on-sale alerts',
+        saveChanges: 'Save changes',
+        security: 'Security',
+        newPassword: 'New password',
+        passwordChanged: 'Password updated successfully.',
+        passwordChangeError: 'Unable to update password.',
+        changePassword: 'Change password',
     },
     home: {
         featured: 'Featured',
@@ -146,6 +275,15 @@ const en: Dictionary = {
         totalAmount: 'Total Amount',
         confirmSeats: 'Confirm & Lock Seats Now',
         backToQueue: 'Back to Queue',
+        standing: 'Standing',
+        seated: 'Seated',
+        standingHint: 'General admission — select how many standing tickets you need.',
+        maxTickets: 'Maximum {max} tickets per order.',
+        selectAtLeastOne: 'Please select at least 1 ticket before proceeding.',
+        soldOutError: 'Selected seats or ticket quota for this zone has sold out!',
+        reservationFailed: 'Seat lock reservation failed.',
+        connectionFailed: 'Unable to execute reservation request to backend server.',
+        totalLockReservation: 'Total Lock Reservation',
     },
     checkout: {
         expirationTimer: 'Seat Lock Expiration Timer',
@@ -182,6 +320,66 @@ const th: Dictionary = {
         myPasses: 'บัตรของฉัน',
         adminBackstage: 'หลังบ้านผู้ดูแล',
         switchAccount: 'สลับบัญชี (เดโม)',
+        theme: 'ธีม',
+        language: 'ภาษา',
+    },
+    auth: {
+        login: 'เข้าสู่ระบบ',
+        register: 'สมัครสมาชิก',
+        logout: 'ออกจากระบบ',
+        email: 'อีเมล',
+        password: 'รหัสผ่าน',
+        confirmPassword: 'ยืนยันรหัสผ่าน',
+        showPassword: 'แสดงรหัสผ่าน',
+        hidePassword: 'ซ่อนรหัสผ่าน',
+        loginTitle: 'ยินดีต้อนรับกลับ',
+        loginSubtitle: 'เข้าสู่ระบบเพื่อดำเนินการจองต่อ',
+        loginError: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+        demoHint: 'บัญชีทดลอง: user@ticketpulse.com รหัสผ่าน user123456',
+        noAccount: 'ยังไม่มีบัญชี?',
+        registerTitle: 'สร้างบัญชีของคุณ',
+        registerSubtitle: 'สมัครสมาชิกเพื่อเข้าคิวและจองบัตร',
+        registerError: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+        fullName: 'ชื่อ-นามสกุล',
+        phone: 'เบอร์โทรศัพท์',
+        nationalId: 'เลขบัตรประชาชน / หนังสือเดินทาง',
+        nationalIdHint: 'จำเป็นสำหรับการตรวจสอบที่ประตูทางเข้า — ต้องตรงกับบัตรที่แสดง ณ จุดเข้างาน',
+        termsAgreement: 'ฉันยอมรับข้อกำหนดการให้บริการและนโยบายความเป็นส่วนตัว',
+        mustAgreeToTerms: 'กรุณายอมรับข้อกำหนดการให้บริการก่อนดำเนินการต่อ',
+        passwordMismatch: 'รหัสผ่านไม่ตรงกัน',
+        passwordTooShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร',
+        alreadyHaveAccount: 'มีบัญชีอยู่แล้ว?',
+        mustLoginToJoinQueue: 'เข้าสู่ระบบเพื่อเข้าร่วมคิวเสมือนจริง',
+        adminOnlyPortal: 'พอร์ทัลนี้สำหรับพนักงาน TicketPulse เท่านั้น',
+        adminLoginTitle: 'เข้าสู่ระบบสำหรับเจ้าหน้าที่',
+        adminLoginSubtitle: 'จำกัดสิทธิ์เฉพาะเจ้าหน้าที่ TicketPulse เท่านั้น',
+        adminLoginCta: 'เข้าสู่หลังบ้าน',
+        adminDemoHint: 'บัญชีผู้ดูแลทดลอง: admin@ticketpulse.co.th รหัสผ่าน admin1234',
+    },
+    profile: {
+        title: 'โปรไฟล์ของฉัน',
+        editSettings: 'แก้ไขการตั้งค่า',
+        member: 'สมาชิก',
+        nationalId: 'เลขบัตรประชาชน',
+        nationalIdNote: 'ปกปิดเพื่อความปลอดภัย — แสดงเต็มเฉพาะที่ประตูทางเข้าเท่านั้น',
+        paymentMethods: 'ช่องทางการชำระเงิน',
+        paymentMethodsNote: 'เชื่อมต่อไว้เพื่อชำระเงินผ่าน PromptPay ได้รวดเร็ว',
+        myTicketsQuickLink: 'ดูบัตรของฉัน',
+    },
+    settings: {
+        title: 'ตั้งค่าบัญชี',
+        accountDetails: 'ข้อมูลบัญชี',
+        savedMessage: 'บันทึกการเปลี่ยนแปลงเรียบร้อยแล้ว',
+        emailLocked: 'อีเมลใช้สำหรับเข้าสู่ระบบ ไม่สามารถเปลี่ยนได้ที่นี่',
+        emailPreferences: 'การตั้งค่าอีเมล',
+        marketingEmails: 'อีเมลการตลาด',
+        smsAlerts: 'แจ้งเตือน SMS เปิดจำหน่าย',
+        saveChanges: 'บันทึกการเปลี่ยนแปลง',
+        security: 'ความปลอดภัย',
+        newPassword: 'รหัสผ่านใหม่',
+        passwordChanged: 'อัปเดตรหัสผ่านเรียบร้อยแล้ว',
+        passwordChangeError: 'ไม่สามารถอัปเดตรหัสผ่านได้',
+        changePassword: 'เปลี่ยนรหัสผ่าน',
     },
     home: {
         featured: 'แนะนำ',
@@ -233,6 +431,15 @@ const th: Dictionary = {
         totalAmount: 'ยอดรวม',
         confirmSeats: 'ยืนยันและล็อกที่นั่ง',
         backToQueue: 'กลับไปที่คิว',
+        standing: 'ยืน',
+        seated: 'นั่ง',
+        standingHint: 'บัตรยืนทั่วไป — เลือกจำนวนบัตรยืนที่ต้องการ',
+        maxTickets: 'สูงสุด {max} ใบต่อคำสั่งซื้อ',
+        selectAtLeastOne: 'กรุณาเลือกอย่างน้อย 1 ใบก่อนดำเนินการต่อ',
+        soldOutError: 'ที่นั่งหรือโควตาบัตรในโซนนี้ถูกจองหมดแล้ว!',
+        reservationFailed: 'การล็อกที่นั่งล้มเหลว',
+        connectionFailed: 'ไม่สามารถส่งคำขอจองไปยังเซิร์ฟเวอร์ได้',
+        totalLockReservation: 'ยอดรวมการล็อกที่นั่ง',
     },
     checkout: {
         expirationTimer: 'เวลานับถอยหลังการล็อกที่นั่ง',

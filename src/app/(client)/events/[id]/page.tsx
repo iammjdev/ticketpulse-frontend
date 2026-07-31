@@ -14,6 +14,7 @@ import {
     AlertTriangle,
 } from 'lucide-react';
 import { EVENTS, formatTHB, type TicketEvent } from '@/lib/events';
+import { getVenue } from '@/lib/venues';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { Dictionary } from '@/lib/i18n/dictionary';
 
@@ -30,27 +31,6 @@ function queueStateLabel(state: TicketEvent['queueState'], t: Dictionary) {
     }
 }
 
-function buildTiers(event: TicketEvent) {
-    const mid = Math.round(((event.priceFrom + event.priceTo) / 2) / 100) * 100;
-    return [
-        {
-            name: `${event.category === 'Concert' ? 'VIP Standing A/B' : 'VIP Reserved'}`,
-            price: event.priceTo,
-            description: 'Includes soundcheck pass, priority gate entry, lanyard pass.',
-        },
-        {
-            name: 'CAT 1 Reserved Seated',
-            price: mid,
-            description: 'Tiered seated row view facing the main stage directly.',
-        },
-        {
-            name: 'CAT 2 Upper Seated',
-            price: event.priceFrom,
-            description: 'Upper balcony view with full light-show angle.',
-        },
-    ];
-}
-
 export default function EventDetailPage() {
     const params = useParams();
     const router = useRouter();
@@ -58,14 +38,13 @@ export default function EventDetailPage() {
     const eventId = params?.id as string;
 
     const event = useMemo(() => EVENTS.find((e) => e.id === eventId), [eventId]);
+    const venue = event ? getVenue(event.venueId) : undefined;
 
     const [activeTab, setActiveTab] = useState<'tiers' | 'rules' | 'venue'>('tiers');
 
-    if (!event) {
+    if (!event || !venue) {
         notFound();
     }
-
-    const tiers = buildTiers(event);
 
     return (
         <main className="min-h-screen bg-surface text-ink p-4 sm:p-8 flex flex-col items-center">
@@ -169,18 +148,20 @@ export default function EventDetailPage() {
                             </h3>
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                                {tiers.map((tier, i) => (
+                                {venue.zones.map((zone, i) => (
                                     <div
-                                        key={tier.name}
+                                        key={zone.id}
                                         className={`p-4 bg-surface rounded-2xl border space-y-2 ${
                                             i === 0 ? 'border-primary/40' : i === 1 ? 'border-accent/40' : 'border-line'
                                         }`}
                                     >
                                         <div className={`flex justify-between font-bold ${i === 0 ? 'text-primary' : i === 1 ? 'text-accent' : 'text-ink'}`}>
-                                            <span>{tier.name}</span>
-                                            <span className="text-success">{formatTHB(tier.price)}</span>
+                                            <span>{zone.name}</span>
+                                            <span className="text-success">{formatTHB(zone.price)}</span>
                                         </div>
-                                        <p className="text-[11px] text-muted">{tier.description}</p>
+                                        <p className="text-[11px] text-muted uppercase tracking-wide">
+                                            {zone.type === 'STANDING' ? t.seats.standing : t.seats.seated}
+                                        </p>
                                     </div>
                                 ))}
                             </div>

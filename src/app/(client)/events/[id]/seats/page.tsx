@@ -5,36 +5,36 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
 import { useSeatStore } from '@/store/useSeatStore';
 import { EVENTS, formatTHB } from '@/lib/events';
+import { getVenue } from '@/lib/venues';
 import SeatPickerCanvas from '@/components/seat-map/SeatPickerCanvas';
 import { useDictionary } from '@/store/useLanguageStore';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { ArrowLeft, Lock, Loader2, AlertCircle } from 'lucide-react';
 
-const ZONE_LABEL = 'VIP Standing A/B';
-
-export default function InteractiveSeatMapPage() {
+function SeatMapContent() {
     const params = useParams();
     const router = useRouter();
     const eventId = params?.id as string;
     const event = EVENTS.find((e) => e.id === eventId);
+    const venue = event ? getVenue(event.venueId) : undefined;
     const { t } = useDictionary();
 
-    const { userId, zoneId, setReservationSuccess } = useQueueStore();
-    const { selectedSeats, clearSelection } = useSeatStore();
+    const { userId, setReservationSuccess } = useQueueStore();
+    const { selectedZoneId, selectedSeats, clearSelection } = useSeatStore();
 
     const [isReserving, setIsReserving] = useState(false);
     const [bookingError, setBookingError] = useState<string | null>(null);
 
-    if (!event) {
+    if (!event || !venue) {
         notFound();
     }
 
-    const activeZoneId = zoneId || '22222222-2222-2222-2222-222222222222';
-    const pricePerSeat = event.priceTo;
+    const activeZone = venue.zones.find((z) => z.id === selectedZoneId) ?? venue.zones[0];
 
     // Trigger Atomic Seat Reservation API
     const handleReserveTickets = async () => {
         if (selectedSeats.length === 0) {
-            setBookingError('Please select at least 1 seat before proceeding.');
+            setBookingError(t.seats.selectAtLeastOne);
             return;
         }
 
@@ -50,7 +50,7 @@ export default function InteractiveSeatMapPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     event_id: eventId,
-                    zone_id: activeZoneId,
+                    zone_id: activeZone.id,
                     user_id: userId,
                     quantity: selectedSeats.length,
                     price: totalAmount,
@@ -60,22 +60,22 @@ export default function InteractiveSeatMapPage() {
             const data = await res.json();
 
             if (res.status === 200 || res.status === 202) {
-                const seatIds = selectedSeats.map((s) => s.id);
+                const seatIds = selectedSeats.map((s) => `${s.row}${s.number}`);
                 setReservationSuccess(data.order_id ?? crypto.randomUUID(), {
                     eventTitle: `${event.artist} — ${event.title}`,
-                    zoneLabel: ZONE_LABEL,
+                    zoneLabel: activeZone.name,
                     seatIds,
                     amount: totalAmount,
                 });
                 clearSelection();
                 router.push('/checkout');
             } else if (res.status === 409) {
-                setBookingError('Selected seats or ticket quota for this zone has sold out!');
+                setBookingError(t.seats.soldOutError);
             } else {
-                setBookingError(data.message || 'Seat lock reservation failed.');
+                setBookingError(data.message || t.seats.reservationFailed);
             }
         } catch {
-            setBookingError('Unable to execute reservation request to backend server.');
+            setBookingError(t.seats.connectionFailed);
         } finally {
             setIsReserving(false);
         }
@@ -96,7 +96,7 @@ export default function InteractiveSeatMapPage() {
                     </button>
                     <div className="text-right">
                         <h1 className="text-lg font-bold text-ink">{event.artist} — {event.title}</h1>
-                        <p className="text-xs text-primary font-mono">Zone: {ZONE_LABEL}</p>
+                        <p className="text-xs text-primary font-mono">{event.venue}, {event.city}</p>
                     </div>
                 </div>
 
@@ -109,12 +109,12 @@ export default function InteractiveSeatMapPage() {
                 )}
 
                 {/* Interactive Seat Picker Canvas Component */}
-                <SeatPickerCanvas zoneId={activeZoneId} zoneLabel={ZONE_LABEL} pricePerSeat={pricePerSeat} />
+                <SeatPickerCanvas venue={venue} />
 
                 {/* Checkout Bar Footer */}
                 <div className="bg-surface-alt border border-line p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xl">
                     <div className="text-center sm:text-left">
-                        <span className="text-xs text-muted block">Total Lock Reservation ({selectedSeats.length} Seats)</span>
+                        <span className="text-xs text-muted block">{t.seats.totalLockReservation} ({selectedSeats.length})</span>
                         <span className="text-xl font-black text-success font-mono">
                             {formatTHB(selectedSeats.reduce((sum, s) => sum + s.price, 0))} THB
                         </span>
@@ -142,5 +142,13 @@ export default function InteractiveSeatMapPage() {
 
             </div>
         </main>
+    );
+}
+
+export default function InteractiveSeatMapPage() {
+    return (
+        <ProtectedRoute>
+            <SeatMapContent />
+        </ProtectedRoute>
     );
 }

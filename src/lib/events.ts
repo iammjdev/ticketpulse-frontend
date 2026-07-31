@@ -23,6 +23,8 @@ export interface TicketEvent {
   /** CSS gradient used for the poster-card background (no external images required). */
   poster: string;
   viewers?: number;
+  /** Key into VENUES in @/lib/venues — drives the dynamic seat picker layout. */
+  venueId: string;
 }
 
 export const CATEGORIES: { label: EventCategory; icon: string }[] = [
@@ -49,6 +51,7 @@ export const EVENTS: TicketEvent[] = [
     queueState: "high-traffic",
     poster: "linear-gradient(135deg,#FF2D78 0%,#8B2FD4 55%,#241B4F 100%)",
     viewers: 18400,
+    venueId: "rajamangala-stadium",
   },
   {
     id: "22222222-2222-2222-2222-222222222222",
@@ -64,6 +67,7 @@ export const EVENTS: TicketEvent[] = [
     queueState: "on-sale",
     poster: "linear-gradient(135deg,#4F39F6 0%,#2A6DF4 55%,#12102A 100%)",
     viewers: 9200,
+    venueId: "impact-arena",
   },
   {
     id: "33333333-3333-3333-3333-333333333333",
@@ -79,6 +83,7 @@ export const EVENTS: TicketEvent[] = [
     queueState: "on-sale",
     poster: "linear-gradient(135deg,#F2A93B 0%,#E1522F 55%,#241B4F 100%)",
     viewers: 3100,
+    venueId: "rajamangala-stadium",
   },
   {
     id: "44444444-4444-4444-4444-444444444444",
@@ -93,6 +98,7 @@ export const EVENTS: TicketEvent[] = [
     category: "Theatre & Arts",
     queueState: "coming-soon",
     poster: "linear-gradient(135deg,#1F9E6B 0%,#0E7C86 55%,#12102A 100%)",
+    venueId: "siam-pic-ganesha",
   },
   {
     id: "55555555-5555-5555-5555-555555555555",
@@ -108,6 +114,7 @@ export const EVENTS: TicketEvent[] = [
     queueState: "on-sale",
     poster: "linear-gradient(135deg,#E1527A 0%,#F2A93B 55%,#241B4F 100%)",
     viewers: 5600,
+    venueId: "rajamangala-stadium",
   },
   {
     id: "66666666-6666-6666-6666-666666666666",
@@ -122,6 +129,7 @@ export const EVENTS: TicketEvent[] = [
     category: "Concert",
     queueState: "on-sale",
     poster: "linear-gradient(135deg,#2A6DF4 0%,#1F9E6B 55%,#12102A 100%)",
+    venueId: "siam-pic-ganesha",
   },
 ];
 
