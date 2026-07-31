@@ -1,62 +1,73 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useSeatStore, Seat } from '@/store/useSeatStore';
-import { Armchair, CheckCircle2 } from 'lucide-react';
+import { formatTHB } from '@/lib/events';
+import { Armchair } from 'lucide-react';
 
-// Demo grid data representing seats in VIP-A
-const MOCK_SEATS: Seat[] = Array.from({ length: 32 }, (_, i) => {
-    const row = i < 16 ? 'A' : 'B';
-    const number = (i % 16) + 1;
-    // Simulate some held seats from other users
-    const isHeld = i === 5 || i === 6 || i === 20;
-    return {
-        id: `${row}-${number}`,
-        zoneId: 'VIP-A',
-        row,
-        number,
-        price: 6500,
-        status: isHeld ? 'HELD' : 'AVAILABLE',
-    };
-});
+interface SeatPickerCanvasProps {
+    zoneId: string;
+    zoneLabel: string;
+    pricePerSeat: number;
+}
 
-export default function SeatPickerCanvas() {
+function buildSeats(zoneId: string, price: number): Seat[] {
+    return Array.from({ length: 32 }, (_, i) => {
+        const row = i < 16 ? 'A' : 'B';
+        const number = (i % 16) + 1;
+        // Simulate some held seats from other users
+        const isHeld = i === 5 || i === 6 || i === 20;
+        return {
+            id: `${row}-${number}`,
+            zoneId,
+            row,
+            number,
+            price,
+            status: isHeld ? 'HELD' : 'AVAILABLE',
+        };
+    });
+}
+
+export default function SeatPickerCanvas({ zoneId, zoneLabel, pricePerSeat }: SeatPickerCanvasProps) {
     const { selectedSeats, toggleSeatSelection } = useSeatStore();
+    const seats = useMemo(() => buildSeats(zoneId, pricePerSeat), [zoneId, pricePerSeat]);
 
     return (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div className="bg-surface-alt border border-line rounded-2xl p-6 space-y-6">
             {/* Stage Indicator */}
-            <div className="w-full py-3 bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 text-white text-xs font-black tracking-widest text-center rounded-xl uppercase shadow-lg shadow-pink-950/30">
+            <div className="w-full py-3 bg-ink text-white text-xs font-black tracking-widest text-center rounded-xl uppercase shadow-lg">
                 ★ STAGE / MAIN PERFORM AREA ★
             </div>
 
+            <p className="text-center text-xs text-muted -mt-2">{zoneLabel} · {formatTHB(pricePerSeat)} / seat</p>
+
             {/* Seat Map Legend */}
-            <div className="flex items-center justify-center space-x-6 text-xs text-slate-400 border-b border-slate-800 pb-4">
+            <div className="flex items-center justify-center space-x-6 text-xs text-muted border-b border-line pb-4">
                 <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 rounded bg-slate-800 border border-slate-700"></div>
+                    <div className="w-4 h-4 rounded bg-surface border border-line"></div>
                     <span>Available</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 rounded bg-indigo-600"></div>
+                    <div className="w-4 h-4 rounded bg-primary"></div>
                     <span>Selected</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 rounded bg-amber-500/40 border border-amber-500"></div>
+                    <div className="w-4 h-4 rounded bg-warning/40 border border-warning"></div>
                     <span>Held (Locked)</span>
                 </div>
             </div>
 
             {/* Grid Layout of Armchairs */}
             <div className="grid grid-cols-8 gap-3 max-w-md mx-auto pt-2">
-                {MOCK_SEATS.map((seat) => {
+                {seats.map((seat) => {
                     const isSelected = selectedSeats.some((s) => s.id === seat.id);
                     const isHeld = seat.status === 'HELD';
 
-                    let styleClass = "bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700";
+                    let styleClass = "bg-surface text-ink hover:bg-line/30 border-line";
                     if (isHeld) {
-                        styleClass = "bg-amber-500/20 text-amber-400 border-amber-500/40 cursor-not-allowed";
+                        styleClass = "bg-warning/15 text-warning border-warning/40 cursor-not-allowed";
                     } else if (isSelected) {
-                        styleClass = "bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-600/30 scale-105";
+                        styleClass = "bg-primary text-white border-primary shadow-lg shadow-primary/30 scale-105";
                     }
 
                     return (
@@ -74,19 +85,19 @@ export default function SeatPickerCanvas() {
             </div>
 
             {/* Selection Status Summary */}
-            <div className="bg-slate-950 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between text-xs">
+            <div className="bg-surface border border-line rounded-xl p-4 flex items-center justify-between text-xs">
                 <div>
-                    <span className="text-slate-400 block">Selected Tickets:</span>
-                    <strong className="text-white font-mono text-sm">
+                    <span className="text-muted block">Selected Tickets:</span>
+                    <strong className="text-ink font-mono text-sm">
                         {selectedSeats.length > 0
                             ? selectedSeats.map((s) => s.id).join(', ')
                             : 'None selected'}
                     </strong>
                 </div>
                 <div className="text-right">
-                    <span className="text-slate-400 block">Total Amount:</span>
-                    <strong className="text-emerald-400 text-sm font-bold">
-                        ฿{(selectedSeats.length * 6500).toLocaleString()} THB
+                    <span className="text-muted block">Total Amount:</span>
+                    <strong className="text-success text-sm font-bold">
+                        {formatTHB(selectedSeats.reduce((sum, s) => sum + s.price, 0))} THB
                     </strong>
                 </div>
             </div>

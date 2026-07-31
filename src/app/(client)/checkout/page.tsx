@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
+import { formatTHB } from '@/lib/events';
 import {
-    CreditCard,
     Clock,
     QrCode,
     CheckCircle2,
@@ -13,12 +13,13 @@ import {
     Loader2
 } from 'lucide-react';
 
+const HOLD_SECONDS = 600; // Mirrors the backend's Redis seat-lock TTL (not exposed via API yet)
+
 export default function CheckoutPage() {
     const router = useRouter();
-    const { orderId, reset } = useQueueStore();
+    const { orderId, orderSummary } = useQueueStore();
 
-    // 10-Minute Hold Expiration Countdown Timer (600 seconds)
-    const [timeLeft, setTimeLeft] = useState(600);
+    const [timeLeft, setTimeLeft] = useState(HOLD_SECONDS);
     const [isProcessing, setIsProcessing] = useState(false);
 
     useEffect(() => {
@@ -45,72 +46,76 @@ export default function CheckoutPage() {
     };
 
     return (
-        <main className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8 flex flex-col items-center justify-center">
+        <main className="min-h-screen bg-surface text-ink p-4 sm:p-8 flex flex-col items-center justify-center">
             <div className="max-w-xl w-full space-y-6">
 
                 {/* Top Bar Navigation */}
-                <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div className="flex items-center justify-between border-b border-line pb-4">
                     <button
                         onClick={() => router.back()}
-                        className="flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-white transition"
+                        className="flex items-center space-x-2 text-xs font-semibold text-muted hover:text-ink transition"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         <span>Back to Seat Map</span>
                     </button>
-                    <div className="flex items-center space-x-1.5 text-xs text-indigo-400 font-mono">
+                    <div className="flex items-center space-x-1.5 text-xs text-primary font-mono">
                         <ShieldCheck className="w-4 h-4" />
                         <span>256-Bit Encrypted Checkout</span>
                     </div>
                 </div>
 
                 {/* Redis TTL Countdown Banner */}
-                <div className="bg-rose-950/40 border border-rose-500/30 p-4 rounded-2xl flex items-center justify-between text-xs shadow-lg">
-                    <div className="flex items-center space-x-2 text-rose-300 font-bold">
-                        <Clock className="w-4 h-4 animate-pulse text-rose-400" />
+                <div className="bg-danger/10 border border-danger/30 p-4 rounded-2xl flex items-center justify-between text-xs shadow-lg">
+                    <div className="flex items-center space-x-2 text-danger font-bold">
+                        <Clock className="w-4 h-4 animate-pulse" />
                         <span>SEAT LOCK EXPIRATION TIMER</span>
                     </div>
-                    <span className="font-mono text-sm font-black text-rose-400 bg-rose-950/80 px-3 py-1 rounded-lg border border-rose-500/40">
-            {formatTime(timeLeft)} MIN
-          </span>
+                    <span className="font-mono text-sm font-black text-danger bg-danger/10 px-3 py-1 rounded-lg border border-danger/40">
+                        {formatTime(timeLeft)} MIN
+                    </span>
                 </div>
 
                 {/* Main Payment Section */}
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
+                <div className="bg-surface-alt border border-line rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
 
                     <div className="space-y-1 text-center sm:text-left">
-                        <h1 className="text-xl font-extrabold text-white">PromptPay Dynamic QR Payment</h1>
-                        <p className="text-xs text-slate-400">
+                        <h1 className="text-xl font-extrabold text-ink">PromptPay Dynamic QR Payment</h1>
+                        <p className="text-xs text-muted">
                             Scan QR Code using any Mobile Banking app in Thailand to complete order.
                         </p>
                     </div>
 
                     {/* Dynamic PromptPay QR Code Display */}
-                    <div className="p-6 bg-white rounded-2xl text-slate-950 max-w-xs mx-auto flex flex-col items-center space-y-3 shadow-2xl">
-                        <div className="w-44 h-44 bg-slate-900 rounded-xl flex flex-col items-center justify-center text-white relative p-2">
-                            <QrCode className="w-32 h-32 text-indigo-400" />
-                            <span className="text-[9px] bg-indigo-600 text-white px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider mt-1">
-                PROMPTPAY QR
-              </span>
+                    <div className="p-6 bg-white rounded-2xl text-ink max-w-xs mx-auto flex flex-col items-center space-y-3 shadow-2xl">
+                        <div className="w-44 h-44 bg-ink rounded-xl flex flex-col items-center justify-center text-white relative p-2">
+                            <QrCode className="w-32 h-32 text-primary" />
+                            <span className="text-[9px] bg-primary text-white px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider mt-1">
+                                PROMPTPAY QR
+                            </span>
                         </div>
                         <div className="text-center pt-1">
-                            <span className="text-[10px] text-slate-500 block font-bold uppercase tracking-wider">PAYMENT AMOUNT</span>
-                            <span className="text-xl font-black text-slate-900 font-mono">฿6,500.00 THB</span>
+                            <span className="text-[10px] text-muted block font-bold uppercase tracking-wider">PAYMENT AMOUNT</span>
+                            <span className="text-xl font-black text-ink font-mono">
+                                {formatTHB(orderSummary?.amount ?? 0)} THB
+                            </span>
                         </div>
                     </div>
 
                     {/* Order Details Metadata */}
-                    <div className="bg-slate-950 border border-slate-800/80 rounded-xl p-4 text-xs font-mono space-y-2">
-                        <div className="flex justify-between text-slate-400">
+                    <div className="bg-surface border border-line rounded-xl p-4 text-xs font-mono space-y-2">
+                        <div className="flex justify-between text-muted">
                             <span>Order Reference ID:</span>
-                            <span className="text-indigo-300 truncate max-w-[200px]">{orderId || 'fe63a13c-demo-order'}</span>
+                            <span className="text-primary truncate max-w-[200px]">{orderId || 'pending'}</span>
                         </div>
-                        <div className="flex justify-between text-slate-400">
+                        <div className="flex justify-between text-muted">
                             <span>Event:</span>
-                            <span className="text-slate-200">BLACKPINK World Tour 2026</span>
+                            <span className="text-ink">{orderSummary?.eventTitle ?? '—'}</span>
                         </div>
-                        <div className="flex justify-between text-slate-400">
-                            <span>Zone / Seat:</span>
-                            <span className="text-emerald-400 font-bold">VIP-A (Standing)</span>
+                        <div className="flex justify-between text-muted">
+                            <span>Zone / Seats:</span>
+                            <span className="text-success font-bold">
+                                {orderSummary ? `${orderSummary.zoneLabel} (${orderSummary.seatIds.join(', ')})` : '—'}
+                            </span>
                         </div>
                     </div>
 
@@ -118,7 +123,7 @@ export default function CheckoutPage() {
                     <button
                         onClick={handleSimulatePayment}
                         disabled={isProcessing}
-                        className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition duration-200 shadow-lg shadow-emerald-500/20 flex items-center justify-center space-x-2"
+                        className="w-full py-4 bg-success hover:opacity-90 text-white font-black rounded-xl text-xs transition duration-200 shadow-lg shadow-success/20 flex items-center justify-center space-x-2"
                     >
                         {isProcessing ? (
                             <Loader2 className="w-5 h-5 animate-spin" />

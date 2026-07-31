@@ -2,6 +2,13 @@ import { create } from 'zustand';
 
 export type QueueStatus = 'IDLE' | 'WAITING' | 'READY' | 'RESERVED' | 'SOLD_OUT' | 'ERROR';
 
+export interface OrderSummary {
+    eventTitle: string;
+    zoneLabel: string;
+    seatIds: string[];
+    amount: number;
+}
+
 interface QueueState {
     eventId: string;
     zoneId: string;
@@ -9,13 +16,14 @@ interface QueueState {
     queuePosition: number | null;
     status: QueueStatus;
     orderId: string | null;
+    orderSummary: OrderSummary | null;
     errorMessage: string | null;
 
     // Actions
     setIdentity: (eventId: string, zoneId: string, userId: string) => void;
     setQueuePosition: (position: number) => void;
     setStatus: (status: QueueStatus) => void;
-    setReservationSuccess: (orderId: string) => void;
+    setReservationSuccess: (orderId: string, orderSummary: OrderSummary) => void;
     setError: (message: string) => void;
     reset: () => void;
 }
@@ -27,6 +35,7 @@ export const useQueueStore = create<QueueState>((set) => ({
     queuePosition: null,
     status: 'IDLE',
     orderId: null,
+    orderSummary: null,
     errorMessage: null,
 
     setIdentity: (eventId, zoneId, userId) => set({ eventId, zoneId, userId }),
@@ -42,14 +51,15 @@ export const useQueueStore = create<QueueState>((set) => ({
             };
         }),
     setStatus: (status) => set({ status }),
-    setReservationSuccess: (orderId) =>
-        set({ orderId, status: 'RESERVED', queuePosition: null }),
+    setReservationSuccess: (orderId, orderSummary) =>
+        set({ orderId, orderSummary, status: 'RESERVED', queuePosition: null }),
     setError: (message) => set({ errorMessage: message, status: 'ERROR' }),
     reset: () =>
         set({
             queuePosition: null,
             status: 'IDLE',
             orderId: null,
+            orderSummary: null,
             errorMessage: null,
         }),
 }));

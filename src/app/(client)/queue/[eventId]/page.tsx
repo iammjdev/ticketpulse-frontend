@@ -1,16 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useQueueStore } from '@/store/useQueueStore';
+import { useSeatStore } from '@/store/useSeatStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useQueueSSE } from '@/hooks/useQueueSSE';
+import { EVENTS } from '@/lib/events';
 import { Ticket, Users, CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+
+const DEFAULT_ZONE_ID = '22222222-2222-2222-2222-222222222222';
 
 export default function VirtualQueuePage() {
     const params = useParams();
     const router = useRouter();
-    const eventIdFromUrl = (params?.eventId as string) || '11111111-1111-1111-1111-111111111111';
+    const eventIdFromUrl = params?.eventId as string;
+    const event = EVENTS.find((e) => e.id === eventIdFromUrl);
 
+    const { currentUser } = useAuthStore();
     const {
         status,
         queuePosition,
@@ -20,30 +28,28 @@ export default function VirtualQueuePage() {
         setError,
         reset,
     } = useQueueStore();
+    const { setSelectedZone } = useSeatStore();
 
-    const [inputUserId, setInputUserId] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Activate SSE Listener Hook
     useQueueSSE();
 
-    // Handle Joining Queue
-    const handleJoinQueue = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!inputUserId.trim()) return;
-
+    // Handle Joining Queue — identity comes straight from the active mock account,
+    // no manual UUID entry needed for testing multi-session bookings.
+    const handleJoinQueue = async () => {
         setIsSubmitting(true);
-        // Fixed Zone ID for demo
-        const defaultZoneId = '22222222-2222-2222-2222-222222222222';
-        setIdentity(eventIdFromUrl, defaultZoneId, inputUserId.trim());
+        setIdentity(eventIdFromUrl, DEFAULT_ZONE_ID, currentUser.id);
+        setSelectedZone(DEFAULT_ZONE_ID);
 
         try {
-            const res = await fetch('http://localhost:8080/api/v1/queue/join', {
+            const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
+            const res = await fetch(`${backendUrl}/api/v1/queue/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     event_id: eventIdFromUrl,
-                    user_id: inputUserId.trim(),
+                    user_id: currentUser.id,
                 }),
             });
 
@@ -53,7 +59,7 @@ export default function VirtualQueuePage() {
             } else {
                 setError(data.message || 'Failed to join queue.');
             }
-        } catch (err) {
+        } catch {
             setError('Unable to connect to API server.');
         } finally {
             setIsSubmitting(false);
@@ -66,40 +72,50 @@ export default function VirtualQueuePage() {
     };
 
     return (
-        <main className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6">
-            <div className="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
+        <main className="min-h-screen bg-surface text-ink flex flex-col items-center justify-center p-6">
+            <div className="max-w-lg w-full bg-surface-alt border border-line rounded-2xl p-8 shadow-2xl space-y-6">
 
                 {/* Header */}
-                <div className="flex items-center space-x-3 border-b border-slate-800 pb-4">
-                    <div className="p-3 bg-indigo-600/20 text-indigo-400 rounded-xl">
+                <div className="flex items-center space-x-3 border-b border-line pb-4">
+                    <div className="p-3 bg-primary/10 text-primary rounded-xl">
                         <Ticket className="w-7 h-7" />
                     </div>
                     <div>
                         <h1 className="text-xl font-bold tracking-tight">Virtual Waiting Room</h1>
-                        <p className="text-xs text-slate-400 font-mono">Event ID: {eventIdFromUrl.substring(0, 8)}...</p>
+                        <p className="text-xs text-muted font-mono">
+                            {event ? event.title : `Event ${eventIdFromUrl?.substring(0, 8)}...`}
+                        </p>
                     </div>
                 </div>
 
-                {/* Status: IDLE (Enter User UUID) */}
+                {/* Status: IDLE — confirm active account, no manual UUID entry */}
                 {status === 'IDLE' && (
-                    <form onSubmit={handleJoinQueue} className="space-y-4">
-                        <div>
-                            <label className="block text-xs font-semibold text-slate-300 mb-2">
-                                USER IDENTIFIER (UUID Format)
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                value={inputUserId}
-                                onChange={(e) => setInputUserId(e.target.value)}
-                                placeholder="e.g. 33333333-3333-3333-3333-333333333333"
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-3 bg-surface border border-line rounded-xl p-3">
+                            <Image
+                                src={currentUser.avatar}
+                                alt={currentUser.name}
+                                width={40}
+                                height={40}
+                                className="rounded-full object-cover"
+                                unoptimized
                             />
+                            <div className="min-w-0">
+                                <span className="block text-[10px] uppercase tracking-wider text-muted">Joining as</span>
+                                <span className="block text-sm font-semibold text-ink truncate">{currentUser.name}</span>
+                            </div>
+                            <span className="ml-auto text-[10px] font-bold px-2 py-1 rounded-full bg-gold/15 text-gold border border-gold/30">
+                                {currentUser.memberTier}
+                            </span>
                         </div>
+                        <p className="text-[11px] text-muted">
+                            Switch accounts from the navbar to simulate multiple concurrent bookings.
+                        </p>
                         <button
-                            type="submit"
+                            type="button"
+                            onClick={handleJoinQueue}
                             disabled={isSubmitting}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl transition duration-200 flex items-center justify-center space-x-2 text-xs shadow-lg shadow-indigo-600/30"
+                            className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3.5 rounded-xl transition duration-200 flex items-center justify-center space-x-2 text-xs shadow-lg shadow-primary/30"
                         >
                             {isSubmitting ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -110,20 +126,20 @@ export default function VirtualQueuePage() {
                                 </>
                             )}
                         </button>
-                    </form>
+                    </div>
                 )}
 
                 {/* Status: WAITING (Real-time SSE Rank) */}
                 {status === 'WAITING' && (
                     <div className="text-center py-6 space-y-4">
-                        <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mx-auto" />
+                        <Loader2 className="w-10 h-10 text-primary animate-spin mx-auto" />
                         <div>
-                            <h3 className="text-base font-bold text-white">You are in Line!</h3>
-                            <p className="text-slate-400 text-xs mt-1">Please do not refresh or close this browser tab.</p>
+                            <h3 className="text-base font-bold text-ink">You are in Line!</h3>
+                            <p className="text-muted text-xs mt-1">Please do not refresh or close this browser tab.</p>
                         </div>
-                        <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-6 shadow-inner">
-                            <span className="text-[10px] uppercase tracking-widest text-slate-500 font-mono">YOUR CURRENT RANK</span>
-                            <p className="text-5xl font-black text-indigo-400 font-mono mt-2">
+                        <div className="bg-surface border border-line rounded-2xl p-6 shadow-inner">
+                            <span className="text-[10px] uppercase tracking-widest text-muted font-mono">YOUR CURRENT RANK</span>
+                            <p className="text-5xl font-black text-primary font-mono mt-2">
                                 #{queuePosition !== null ? queuePosition : '...'}
                             </p>
                         </div>
@@ -133,16 +149,16 @@ export default function VirtualQueuePage() {
                 {/* Status: READY (Proceed to Seat Map) */}
                 {status === 'READY' && (
                     <div className="text-center py-6 space-y-4">
-                        <div className="inline-flex p-3 bg-emerald-500/10 text-emerald-400 rounded-full">
+                        <div className="inline-flex p-3 bg-success/10 text-success rounded-full">
                             <CheckCircle2 className="w-8 h-8" />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-emerald-400">It's Your Turn!</h3>
-                            <p className="text-slate-300 text-xs">You have reached Rank #1. Lock your seats now!</p>
+                            <h3 className="text-lg font-bold text-success">It&apos;s Your Turn!</h3>
+                            <p className="text-ink/80 text-xs">You have reached Rank #1. Lock your seats now!</p>
                         </div>
                         <button
                             onClick={handleProceedToSeats}
-                            className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-xl transition duration-200 flex items-center justify-center space-x-2 text-xs shadow-lg shadow-emerald-500/20"
+                            className="w-full bg-success hover:opacity-90 text-white font-black py-3.5 rounded-xl transition duration-200 flex items-center justify-center space-x-2 text-xs shadow-lg shadow-success/20"
                         >
                             <span>PROCEED TO INTERACTIVE SEAT MAP</span>
                             <ArrowRight className="w-4 h-4" />
@@ -153,12 +169,12 @@ export default function VirtualQueuePage() {
                 {/* Error Handling */}
                 {status === 'ERROR' && (
                     <div className="text-center py-6 space-y-4">
-                        <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
-                        <h3 className="text-base font-bold text-rose-400">Connection Error</h3>
-                        <p className="text-slate-400 text-xs">{errorMessage}</p>
+                        <AlertCircle className="w-10 h-10 text-danger mx-auto" />
+                        <h3 className="text-base font-bold text-danger">Connection Error</h3>
+                        <p className="text-muted text-xs">{errorMessage}</p>
                         <button
                             onClick={reset}
-                            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 rounded-xl text-xs transition"
+                            className="w-full bg-surface hover:bg-line/40 border border-line text-ink font-bold py-2.5 rounded-xl text-xs transition"
                         >
                             Try Again
                         </button>

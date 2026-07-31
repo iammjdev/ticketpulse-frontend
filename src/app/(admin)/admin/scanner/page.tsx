@@ -2,11 +2,9 @@
 
 import React, { useState } from 'react';
 import {
-    QrCode,
     CheckCircle2,
     XCircle,
     RefreshCw,
-    ShieldCheck,
     UserCheck
 } from 'lucide-react';
 
@@ -22,7 +20,7 @@ export default function AdminScannerPage() {
         setIsVerifying(true);
         setTimeout(() => {
             setIsVerifying(false);
-            if (ticketInput.includes('fe63a13c') || ticketInput.length > 8) {
+            if (ticketInput.length > 8) {
                 setScanResult('SUCCESS');
             } else {
                 setScanResult('INVALID');
@@ -33,18 +31,18 @@ export default function AdminScannerPage() {
     return (
         <div className="space-y-8 max-w-xl mx-auto">
             <div>
-                <h1 className="text-2xl font-black text-white tracking-tight">Gate Entry Scanner App</h1>
-                <p className="text-xs text-slate-400">Cryptographic HMAC-SHA256 verification & instant check-in status update</p>
+                <h1 className="text-2xl font-black text-ink tracking-tight">Gate Entry Scanner App</h1>
+                <p className="text-xs text-muted">Cryptographic HMAC-SHA256 verification & instant check-in status update</p>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl space-y-6 shadow-2xl text-center">
+            <div className="bg-surface-alt border border-line p-6 sm:p-8 rounded-3xl space-y-6 shadow-2xl text-center">
 
                 {/* Camera Viewfinder Screen Simulation */}
-                <div className="w-full h-56 bg-slate-950 rounded-2xl border-2 border-dashed border-indigo-500/40 flex flex-col items-center justify-center space-y-3 relative overflow-hidden">
-                    <div className="w-36 h-36 border-2 border-indigo-400 rounded-xl relative flex items-center justify-center">
-                        <div className="w-full h-0.5 bg-indigo-500 animate-pulse shadow-lg shadow-indigo-500"></div>
+                <div className="w-full h-56 bg-surface rounded-2xl border-2 border-dashed border-primary/40 flex flex-col items-center justify-center space-y-3 relative overflow-hidden">
+                    <div className="w-36 h-36 border-2 border-primary rounded-xl relative flex items-center justify-center">
+                        <div className="w-full h-0.5 bg-primary animate-pulse shadow-lg shadow-primary"></div>
                     </div>
-                    <span className="text-[10px] font-mono text-indigo-300">POINT CAMERA AT E-TICKET QR CODE</span>
+                    <span className="text-[10px] font-mono text-primary">POINT CAMERA AT E-TICKET QR CODE</span>
                 </div>
 
                 {/* Manual Hash Input Simulation */}
@@ -54,12 +52,12 @@ export default function AdminScannerPage() {
                         value={ticketInput}
                         onChange={(e) => setTicketInput(e.target.value)}
                         placeholder="Scan or enter Order Reference Hash..."
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-center"
+                        className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-xs text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary font-mono text-center"
                     />
                     <button
                         type="submit"
                         disabled={isVerifying}
-                        className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center justify-center space-x-2"
+                        className="w-full py-3 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition shadow-lg shadow-primary/20 flex items-center justify-center space-x-2"
                     >
                         {isVerifying ? (
                             <RefreshCw className="w-4 h-4 animate-spin" />
@@ -74,20 +72,20 @@ export default function AdminScannerPage() {
 
                 {/* Scan Result Feedback */}
                 {scanResult === 'SUCCESS' && (
-                    <div className="p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs text-left flex items-start space-x-3">
-                        <CheckCircle2 className="w-6 h-6 text-emerald-400 flex-shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-2xl bg-success/10 border border-success/50 text-success text-xs text-left flex items-start space-x-3">
+                        <CheckCircle2 className="w-6 h-6 flex-shrink-0 mt-0.5" />
                         <div>
-                            <strong className="block font-bold text-sm text-emerald-300">VALID TICKET - ENTRY GRANTED</strong>
-                            <p className="text-[11px] opacity-90 mt-0.5">BLACKPINK World Tour | Zone: VIP-A Standing | Status: CHECKED_IN</p>
+                            <strong className="block font-bold text-sm">VALID TICKET - ENTRY GRANTED</strong>
+                            <p className="text-[11px] opacity-90 mt-0.5">Status: CHECKED_IN</p>
                         </div>
                     </div>
                 )}
 
                 {scanResult === 'INVALID' && (
-                    <div className="p-4 rounded-2xl bg-rose-950/80 border border-rose-500/50 text-rose-300 text-xs text-left flex items-start space-x-3">
-                        <XCircle className="w-6 h-6 text-rose-400 flex-shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-2xl bg-danger/10 border border-danger/50 text-danger text-xs text-left flex items-start space-x-3">
+                        <XCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
                         <div>
-                            <strong className="block font-bold text-sm text-rose-300">INVALID OR REUSED PASS!</strong>
+                            <strong className="block font-bold text-sm">INVALID OR REUSED PASS!</strong>
                             <p className="text-[11px] opacity-90 mt-0.5">Ticket hash signature does not match database or already checked in.</p>
                         </div>
                     </div>

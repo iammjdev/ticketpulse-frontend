@@ -11,8 +11,53 @@
   --tp-line: #e7e4f5;
   --tp-muted: #6b6785;
 
+  --tp-success: #10b981;
+  --tp-warning: #f59e0b;
+  --tp-danger: #f43f5e;
+
   --background: var(--tp-surface);
   --foreground: var(--tp-ink);
+}
+
+/* Dark mode — mirrors the light palette so booking-flow screens (queue, seats,
+   checkout, admin) share the same tokens as the marketing pages instead of a
+   second hardcoded slate palette. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tp-ink: #f5f3ff;
+    --tp-primary: #6c5cf7;
+    --tp-primary-dark: #4f39f6;
+    --tp-accent: #ff5b91;
+    --tp-gold: #f2a93b;
+    --tp-surface: #0f0c22;
+    --tp-surface-alt: #171332;
+    --tp-line: #2b2555;
+    --tp-muted: #9691b3;
+  }
+}
+
+:root[data-theme="dark"] {
+  --tp-ink: #f5f3ff;
+  --tp-primary: #6c5cf7;
+  --tp-primary-dark: #4f39f6;
+  --tp-accent: #ff5b91;
+  --tp-gold: #f2a93b;
+  --tp-surface: #0f0c22;
+  --tp-surface-alt: #171332;
+  --tp-line: #2b2555;
+  --tp-muted: #9691b3;
+}
+
+:root[data-theme="light"] {
+  --tp-ink: #12102a;
+  --tp-primary: #4f39f6;
+  --tp-primary-dark: #3b2ac4;
+  --tp-accent: #ff2d78;
+  --tp-gold: #f2a93b;
+  --tp-surface: #ffffff;
+  --tp-surface-alt: #f6f5fc;
+  --tp-line: #e7e4f5;
+  --tp-muted: #6b6785;
 }
 
 @theme inline {
@@ -28,6 +73,9 @@
   --color-surface-alt: var(--tp-surface-alt);
   --color-line: var(--tp-line);
   --color-muted: var(--tp-muted);
+  --color-success: var(--tp-success);
+  --color-warning: var(--tp-warning);
+  --color-danger: var(--tp-danger);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
