@@ -32,6 +32,8 @@ export interface Dictionary {
         phone: string;
         nationalId: string;
         nationalIdHint: string;
+        nationalIdOptionalHint: string;
+        optional: string;
         termsAgreement: string;
         mustAgreeToTerms: string;
         passwordMismatch: string;
@@ -43,6 +45,14 @@ export interface Dictionary {
         adminLoginSubtitle: string;
         adminLoginCta: string;
         adminDemoHint: string;
+        enterVerificationCode: string;
+        otpSentTo: string;
+        invalidOtp: string;
+        verifying: string;
+        resendCode: string;
+        resendCodeIn: string;
+        resendFailed: string;
+        resendCooldownError: string;
     };
     profile: {
         title: string;
@@ -188,10 +198,12 @@ const en: Dictionary = {
         phone: 'Phone number',
         nationalId: 'Thai National ID / Passport No.',
         nationalIdHint: 'Required for gate check-in — must match the ID presented at entry.',
+        nationalIdOptionalHint: 'Optional for now — you can add it anytime in Settings. Some high-demand events require it before booking.',
+        optional: 'Optional',
         termsAgreement: 'I agree to the Terms of Service and Privacy Policy.',
         mustAgreeToTerms: 'Please agree to the Terms of Service to continue.',
         passwordMismatch: 'Passwords do not match.',
-        passwordTooShort: 'Password must be at least 8 characters.',
+        passwordTooShort: 'Password must be at least 6 characters.',
         alreadyHaveAccount: 'Already have an account?',
         mustLoginToJoinQueue: 'Log in to join the virtual queue.',
         adminOnlyPortal: 'This portal is for TicketPulse staff only.',
@@ -199,6 +211,14 @@ const en: Dictionary = {
         adminLoginSubtitle: 'Restricted access — TicketPulse admin staff only.',
         adminLoginCta: 'Enter Backstage',
         adminDemoHint: 'Demo admin account: admin@ticketpulse.com, password admin123456.',
+        enterVerificationCode: 'Enter Verification Code',
+        otpSentTo: 'We sent a 6-digit code to',
+        invalidOtp: 'Invalid or expired code. Please try again.',
+        verifying: 'Verifying...',
+        resendCode: 'Resend code',
+        resendCodeIn: 'Resend code in {n}s',
+        resendFailed: 'Failed to resend code. Please try again.',
+        resendCooldownError: 'Please wait before requesting another code.',
     },
     profile: {
         title: 'My Profile',
@@ -344,10 +364,12 @@ const th: Dictionary = {
         phone: 'เบอร์โทรศัพท์',
         nationalId: 'เลขบัตรประชาชน / หนังสือเดินทาง',
         nationalIdHint: 'จำเป็นสำหรับการตรวจสอบที่ประตูทางเข้า — ต้องตรงกับบัตรที่แสดง ณ จุดเข้างาน',
+        nationalIdOptionalHint: 'ยังไม่จำเป็นตอนนี้ — เพิ่มได้ภายหลังในหน้าตั้งค่า อีเวนต์ที่มีความต้องการสูงบางงานอาจต้องใช้ก่อนจอง',
+        optional: 'ไม่บังคับ',
         termsAgreement: 'ฉันยอมรับข้อกำหนดการให้บริการและนโยบายความเป็นส่วนตัว',
         mustAgreeToTerms: 'กรุณายอมรับข้อกำหนดการให้บริการก่อนดำเนินการต่อ',
         passwordMismatch: 'รหัสผ่านไม่ตรงกัน',
-        passwordTooShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร',
+        passwordTooShort: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
         alreadyHaveAccount: 'มีบัญชีอยู่แล้ว?',
         mustLoginToJoinQueue: 'เข้าสู่ระบบเพื่อเข้าร่วมคิวเสมือนจริง',
         adminOnlyPortal: 'พอร์ทัลนี้สำหรับพนักงาน TicketPulse เท่านั้น',
@@ -355,6 +377,14 @@ const th: Dictionary = {
         adminLoginSubtitle: 'จำกัดสิทธิ์เฉพาะเจ้าหน้าที่ TicketPulse เท่านั้น',
         adminLoginCta: 'เข้าสู่หลังบ้าน',
         adminDemoHint: 'บัญชีผู้ดูแลทดลอง: admin@ticketpulse.com รหัสผ่าน admin123456',
+        enterVerificationCode: 'กรอกรหัสยืนยัน',
+        otpSentTo: 'เราส่งรหัส 6 หลักไปที่',
+        invalidOtp: 'รหัสไม่ถูกต้องหรือหมดอายุ กรุณาลองใหม่อีกครั้ง',
+        verifying: 'กำลังตรวจสอบ...',
+        resendCode: 'ส่งรหัสอีกครั้ง',
+        resendCodeIn: 'ส่งรหัสอีกครั้งใน {n} วินาที',
+        resendFailed: 'ส่งรหัสอีกครั้งไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+        resendCooldownError: 'กรุณารอสักครู่ก่อนขอรหัสใหม่',
     },
     profile: {
         title: 'โปรไฟล์ของฉัน',

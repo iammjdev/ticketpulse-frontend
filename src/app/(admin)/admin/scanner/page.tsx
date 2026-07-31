@@ -7,25 +7,49 @@ import {
     RefreshCw,
     UserCheck
 } from 'lucide-react';
+import { verifyTicketScan, ApiError, type OrderRecord } from '@/lib/api';
+
+interface ScanSuccess {
+    order: OrderRecord;
+    holder?: { full_name: string; email: string };
+}
+
+const SCAN_ERROR_MESSAGES: Record<string, string> = {
+    TICKET_ALREADY_USED: 'This ticket has already been checked in at the gate.',
+};
+
+function describeScanError(err: unknown): string {
+    if (err instanceof ApiError) {
+        return SCAN_ERROR_MESSAGES[err.message] ?? err.message;
+    }
+    return 'Failed to reach the verification service.';
+}
 
 export default function AdminScannerPage() {
     const [ticketInput, setTicketInput] = useState('');
     const [scanResult, setScanResult] = useState<'IDLE' | 'SUCCESS' | 'INVALID'>('IDLE');
+    const [scanData, setScanData] = useState<ScanSuccess | null>(null);
+    const [scanError, setScanError] = useState<string | null>(null);
     const [isVerifying, setIsVerifying] = useState(false);
 
-    const handleSimulateScan = (e: React.FormEvent) => {
+    const handleScan = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!ticketInput.trim()) return;
+        if (!ticketInput.trim() || isVerifying) return;
 
         setIsVerifying(true);
-        setTimeout(() => {
+        setScanError(null);
+        try {
+            const result = await verifyTicketScan(ticketInput.trim());
+            setScanData(result);
+            setScanResult('SUCCESS');
+            setTicketInput('');
+        } catch (err) {
+            setScanData(null);
+            setScanError(describeScanError(err));
+            setScanResult('INVALID');
+        } finally {
             setIsVerifying(false);
-            if (ticketInput.length > 8) {
-                setScanResult('SUCCESS');
-            } else {
-                setScanResult('INVALID');
-            }
-        }, 800);
+        }
     };
 
     return (
@@ -45,19 +69,19 @@ export default function AdminScannerPage() {
                     <span className="text-[10px] font-mono text-primary">POINT CAMERA AT E-TICKET QR CODE</span>
                 </div>
 
-                {/* Manual Hash Input Simulation */}
-                <form onSubmit={handleSimulateScan} className="space-y-3">
+                {/* Order ID Input — accepts the UUID from an order's QR payload */}
+                <form onSubmit={handleScan} className="space-y-3">
                     <input
                         type="text"
                         value={ticketInput}
                         onChange={(e) => setTicketInput(e.target.value)}
-                        placeholder="Scan or enter Order Reference Hash..."
+                        placeholder="Scan or enter Order ID..."
                         className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-xs text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary font-mono text-center"
                     />
                     <button
                         type="submit"
-                        disabled={isVerifying}
-                        className="w-full py-3 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition shadow-lg shadow-primary/20 flex items-center justify-center space-x-2"
+                        disabled={isVerifying || !ticketInput.trim()}
+                        className="w-full py-3 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-primary/20 flex items-center justify-center space-x-2"
                     >
                         {isVerifying ? (
                             <RefreshCw className="w-4 h-4 animate-spin" />
@@ -71,12 +95,16 @@ export default function AdminScannerPage() {
                 </form>
 
                 {/* Scan Result Feedback */}
-                {scanResult === 'SUCCESS' && (
+                {scanResult === 'SUCCESS' && scanData && (
                     <div className="p-4 rounded-2xl bg-success/10 border border-success/50 text-success text-xs text-left flex items-start space-x-3">
                         <CheckCircle2 className="w-6 h-6 flex-shrink-0 mt-0.5" />
-                        <div>
+                        <div className="space-y-1">
                             <strong className="block font-bold text-sm">VALID TICKET - ENTRY GRANTED</strong>
-                            <p className="text-[11px] opacity-90 mt-0.5">Status: CHECKED_IN</p>
+                            <p className="text-[11px] opacity-90">Status: {scanData.order.status}</p>
+                            <p className="text-[11px] opacity-90">{scanData.order.event_title}</p>
+                            {scanData.holder && (
+                                <p className="text-[11px] opacity-90">{scanData.holder.full_name} — {scanData.holder.email}</p>
+                            )}
                         </div>
                     </div>
                 )}
@@ -86,7 +114,7 @@ export default function AdminScannerPage() {
                         <XCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
                         <div>
                             <strong className="block font-bold text-sm">INVALID OR REUSED PASS!</strong>
-                            <p className="text-[11px] opacity-90 mt-0.5">Ticket hash signature does not match database or already checked in.</p>
+                            <p className="text-[11px] opacity-90 mt-0.5">{scanError}</p>
                         </div>
                     </div>
                 )}

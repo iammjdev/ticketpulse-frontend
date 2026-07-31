@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import Navbar from "@/components/navbar";
-import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
 import "./globals.css";
 
@@ -46,7 +45,6 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-surface text-ink">
-        <TopBar />
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

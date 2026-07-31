@@ -9,6 +9,8 @@ import { getVenue } from '@/lib/venues';
 import SeatPickerCanvas from '@/components/seat-map/SeatPickerCanvas';
 import { useDictionary } from '@/store/useLanguageStore';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import IdentityVerificationModal from '@/components/auth/IdentityVerificationModal';
+import { apiFetch, ApiError } from '@/lib/api';
 import { ArrowLeft, Lock, Loader2, AlertCircle } from 'lucide-react';
 
 function SeatMapContent() {
@@ -24,6 +26,7 @@ function SeatMapContent() {
 
     const [isReserving, setIsReserving] = useState(false);
     const [bookingError, setBookingError] = useState<string | null>(null);
+    const [showIdModal, setShowIdModal] = useState(false);
 
     if (!event || !venue) {
         notFound();
@@ -44,10 +47,8 @@ function SeatMapContent() {
         const totalAmount = selectedSeats.reduce((sum, seat) => sum + seat.price, 0);
 
         try {
-            const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-            const res = await fetch(`${backendUrl}/api/v1/tickets/reserve`, {
+            const data = await apiFetch<{ order_id: string }>('/api/v1/tickets/reserve', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     event_id: eventId,
                     zone_id: activeZone.id,
@@ -57,25 +58,27 @@ function SeatMapContent() {
                 }),
             });
 
-            const data = await res.json();
-
-            if (res.status === 200 || res.status === 202) {
-                const seatIds = selectedSeats.map((s) => `${s.row}${s.number}`);
-                setReservationSuccess(data.order_id ?? crypto.randomUUID(), {
-                    eventTitle: `${event.artist} — ${event.title}`,
-                    zoneLabel: activeZone.name,
-                    seatIds,
-                    amount: totalAmount,
-                });
-                clearSelection();
-                router.push('/checkout');
-            } else if (res.status === 409) {
-                setBookingError(t.seats.soldOutError);
+            const seatIds = selectedSeats.map((s) => `${s.row}${s.number}`);
+            setReservationSuccess(data.order_id ?? crypto.randomUUID(), {
+                eventTitle: `${event.artist} — ${event.title}`,
+                zoneLabel: activeZone.name,
+                seatIds,
+                amount: totalAmount,
+            });
+            clearSelection();
+            router.push('/checkout');
+        } catch (err) {
+            if (err instanceof ApiError) {
+                if (err.status === 403 && err.message === 'IDENTITY_VERIFICATION_REQUIRED') {
+                    setShowIdModal(true);
+                } else if (err.status === 409) {
+                    setBookingError(t.seats.soldOutError);
+                } else {
+                    setBookingError(err.message || t.seats.reservationFailed);
+                }
             } else {
-                setBookingError(data.message || t.seats.reservationFailed);
+                setBookingError(t.seats.connectionFailed);
             }
-        } catch {
-            setBookingError(t.seats.connectionFailed);
         } finally {
             setIsReserving(false);
         }
@@ -141,6 +144,15 @@ function SeatMapContent() {
                 </div>
 
             </div>
+
+            <IdentityVerificationModal
+                open={showIdModal}
+                onClose={() => setShowIdModal(false)}
+                onVerified={() => {
+                    setShowIdModal(false);
+                    handleReserveTickets();
+                }}
+            />
         </main>
     );
 }

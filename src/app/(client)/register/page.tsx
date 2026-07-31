@@ -2,25 +2,22 @@
 
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDictionary } from '@/store/useLanguageStore';
-import { Ticket, User, Mail, Phone, IdCard, Lock, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
+import OTPVerificationView from '@/components/auth/OTPVerificationView';
+import { Ticket, Mail, Lock, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 
 function RegisterForm() {
-    const router = useRouter();
     const searchParams = useSearchParams();
-    const redirect = searchParams.get('redirect') || '/';
+    const redirect = searchParams.get('redirect') || '/profile';
     const { register } = useAuthStore();
     const { t } = useDictionary();
 
-    const [name, setName] = useState('');
+    const [step, setStep] = useState<'FORM' | 'OTP'>('FORM');
     const [email, setEmail] = useState('');
-    const [phone, setPhone] = useState('');
-    const [nationalId, setNationalId] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [agreedToTerms, setAgreedToTerms] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -29,24 +26,32 @@ function RegisterForm() {
         e.preventDefault();
         setError(null);
 
+        if (password.length < 6) {
+            setError(t.auth.passwordTooShort);
+            return;
+        }
         if (password !== confirmPassword) {
             setError(t.auth.passwordMismatch);
             return;
         }
-        if (!agreedToTerms) {
-            setError(t.auth.mustAgreeToTerms);
-            return;
-        }
 
         setIsSubmitting(true);
-        const result = await register({ name, email, phone, nationalId, password });
+        const result = await register({ email, password });
         setIsSubmitting(false);
         if (result.ok) {
-            router.push(redirect);
+            setStep('OTP');
         } else {
             setError(result.error ?? t.auth.registerError);
         }
     };
+
+    if (step === 'OTP') {
+        return (
+            <main className="min-h-screen bg-surface text-ink flex items-center justify-center p-6 py-12">
+                <OTPVerificationView email={email} redirectTo={redirect} />
+            </main>
+        );
+    }
 
     return (
         <main className="min-h-screen bg-surface text-ink flex items-center justify-center p-6 py-12">
@@ -71,23 +76,6 @@ function RegisterForm() {
                     )}
 
                     <div className="space-y-1.5">
-                        <label htmlFor="name" className="block text-xs font-semibold text-ink">{t.auth.fullName}</label>
-                        <div className="relative">
-                            <User className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                            <input
-                                id="name"
-                                type="text"
-                                required
-                                autoComplete="name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                placeholder="ํYour name"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-1.5">
                         <label htmlFor="email" className="block text-xs font-semibold text-ink">{t.auth.email}</label>
                         <div className="relative">
                             <Mail className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
@@ -104,41 +92,6 @@ function RegisterForm() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                            <label htmlFor="phone" className="block text-xs font-semibold text-ink">{t.auth.phone}</label>
-                            <div className="relative">
-                                <Phone className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                                <input
-                                    id="phone"
-                                    type="tel"
-                                    required
-                                    autoComplete="tel"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                    placeholder="081-234-5678"
-                                />
-                            </div>
-                        </div>
-                        <div className="space-y-1.5">
-                            <label htmlFor="nationalId" className="block text-xs font-semibold text-ink">{t.auth.nationalId}</label>
-                            <div className="relative">
-                                <IdCard className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                                <input
-                                    id="nationalId"
-                                    type="text"
-                                    required
-                                    value={nationalId}
-                                    onChange={(e) => setNationalId(e.target.value)}
-                                    className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                    placeholder="1-2345-67890-12-3"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                    <p className="text-[11px] text-muted -mt-2">{t.auth.nationalIdHint}</p>
-
                     <div className="space-y-1.5">
                         <label htmlFor="password" className="block text-xs font-semibold text-ink">{t.auth.password}</label>
                         <div className="relative">
@@ -147,7 +100,7 @@ function RegisterForm() {
                                 id="password"
                                 type={showPassword ? 'text' : 'password'}
                                 required
-                                minLength={8}
+                                minLength={6}
                                 autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -181,16 +134,6 @@ function RegisterForm() {
                             />
                         </div>
                     </div>
-
-                    <label className="flex items-start gap-2.5 text-xs text-muted pt-1">
-                        <input
-                            type="checkbox"
-                            checked={agreedToTerms}
-                            onChange={(e) => setAgreedToTerms(e.target.checked)}
-                            className="mt-0.5 h-4 w-4 rounded border-line accent-primary"
-                        />
-                        <span>{t.auth.termsAgreement}</span>
-                    </label>
 
                     <button
                         type="submit"

@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import { apiFetch, ApiError, clearSession, getStoredToken, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '@/lib/api';
+import {
+    apiFetch,
+    updateUserProfile,
+    ApiError,
+    clearSession,
+    getStoredToken,
+    TOKEN_STORAGE_KEY,
+    USER_STORAGE_KEY,
+    type ApiUserResponse,
+} from '@/lib/api';
 
 export interface UserProfile {
     id: string;
@@ -13,10 +22,7 @@ export interface UserProfile {
 }
 
 export interface RegisterPayload {
-    name: string;
     email: string;
-    phone: string;
-    nationalId: string;
     password: string;
 }
 
@@ -30,18 +36,7 @@ interface AuthResult {
     error?: string;
 }
 
-/** Shape returned by the Go backend's /api/v1/auth/* endpoints. */
-interface ApiUser {
-    id: string;
-    email: string;
-    full_name: string;
-    phone: string | null;
-    national_id: string | null;
-    role: UserProfile['role'];
-    member_tier: UserProfile['memberTier'];
-}
-
-function toUserProfile(apiUser: ApiUser): UserProfile {
+function toUserProfile(apiUser: ApiUserResponse): UserProfile {
     return {
         id: apiUser.id,
         name: apiUser.full_name,
@@ -81,8 +76,10 @@ interface AuthState {
     isHydrating: boolean;
     login: (credentials: LoginCredentials) => Promise<AuthResult>;
     register: (payload: RegisterPayload) => Promise<AuthResult>;
+    verifyOtp: (email: string, otp: string) => Promise<AuthResult>;
+    resendOtp: (email: string) => Promise<AuthResult>;
     fetchMe: () => Promise<void>;
-    updateProfile: (data: Partial<UserProfile>) => void;
+    updateProfile: (data: Partial<UserProfile>) => Promise<AuthResult>;
     changePassword: (newPassword: string) => AuthResult;
     logout: () => void;
 }
@@ -95,7 +92,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
     login: async ({ email, password }) => {
         try {
-            const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/login', {
+            const res = await apiFetch<{ token: string; user: ApiUserResponse }>('/api/v1/auth/login', {
                 method: 'POST',
                 body: JSON.stringify({ email, password }),
                 skipAuthRedirect: true,
@@ -105,21 +102,34 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
             set({ user, token: res.token, isAuthenticated: true });
             return { ok: true };
         } catch (err) {
+            if (err instanceof ApiError && err.message === 'EMAIL_NOT_VERIFIED') {
+                return { ok: false, error: 'Your email is not verified yet. Please check your inbox for the verification code.' };
+            }
             return { ok: false, error: errorMessage(err, 'Invalid email or password.') };
         }
     },
 
-    register: async (payload) => {
+    /** Step 1 of registration: sends a 6-digit OTP to the email. No session is created yet —
+     * that only happens once verifyOtp succeeds. */
+    register: async ({ email, password }) => {
         try {
-            const res = await apiFetch<{ token: string; user: ApiUser }>('/api/v1/auth/register', {
+            await apiFetch<{ message: string; email: string }>('/api/v1/auth/register', {
                 method: 'POST',
-                body: JSON.stringify({
-                    email: payload.email,
-                    password: payload.password,
-                    full_name: payload.name,
-                    phone: payload.phone,
-                    national_id: payload.nationalId,
-                }),
+                body: JSON.stringify({ email, password }),
+                skipAuthRedirect: true,
+            });
+            return { ok: true };
+        } catch (err) {
+            return { ok: false, error: errorMessage(err, 'Unable to create your account.') };
+        }
+    },
+
+    /** Step 2 of registration: confirms the OTP and hydrates the session on success. */
+    verifyOtp: async (email, otp) => {
+        try {
+            const res = await apiFetch<{ token: string; user: ApiUserResponse }>('/api/v1/auth/verify-otp', {
+                method: 'POST',
+                body: JSON.stringify({ email, otp }),
                 skipAuthRedirect: true,
             });
             const user = toUserProfile(res.user);
@@ -127,7 +137,20 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
             set({ user, token: res.token, isAuthenticated: true });
             return { ok: true };
         } catch (err) {
-            return { ok: false, error: errorMessage(err, 'Unable to create your account.') };
+            return { ok: false, error: errorMessage(err, 'Invalid verification code.') };
+        }
+    },
+
+    resendOtp: async (email) => {
+        try {
+            await apiFetch<{ message: string; email: string }>('/api/v1/auth/resend-otp', {
+                method: 'POST',
+                body: JSON.stringify({ email }),
+                skipAuthRedirect: true,
+            });
+            return { ok: true };
+        } catch (err) {
+            return { ok: false, error: errorMessage(err, 'Failed to resend code.') };
         }
     },
 
@@ -136,7 +159,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         if (!token) return;
         set({ isHydrating: true });
         try {
-            const res = await apiFetch<{ user: ApiUser }>('/api/v1/auth/me', { skipAuthRedirect: true });
+            const res = await apiFetch<{ user: ApiUserResponse }>('/api/v1/auth/me', { skipAuthRedirect: true });
             const user = toUserProfile(res.user);
             persistSession(token, user);
             set({ user, token, isAuthenticated: true, isHydrating: false });
@@ -146,13 +169,24 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         }
     },
 
-    updateProfile: (data) => {
+    updateProfile: async (data) => {
         const current = get().user;
-        if (!current) return;
-        const user = { ...current, ...data };
-        const token = getStoredToken();
-        if (token) persistSession(token, user);
-        set({ user });
+        if (!current) return { ok: false, error: 'Not signed in.' };
+        const merged = { ...current, ...data };
+        try {
+            const res = await updateUserProfile({
+                full_name: merged.name,
+                phone: merged.phone,
+                national_id: merged.nationalId,
+            });
+            const user = toUserProfile(res.user);
+            const token = getStoredToken();
+            if (token) persistSession(token, user);
+            set({ user });
+            return { ok: true };
+        } catch (err) {
+            return { ok: false, error: errorMessage(err, 'Failed to update profile.') };
+        }
     },
 
     changePassword: () => {

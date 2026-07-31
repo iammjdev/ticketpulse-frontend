@@ -60,3 +60,58 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 
     return data as T;
 }
+
+/** Shape returned by the Go backend's /api/v1/auth/* and /api/v1/users/profile endpoints. */
+export interface ApiUserResponse {
+    id: string;
+    email: string;
+    full_name: string;
+    phone: string | null;
+    national_id: string | null;
+    role: 'USER' | 'ADMIN' | 'GATE_STAFF';
+    member_tier: 'REGULAR' | 'VIP' | 'VVIP';
+}
+
+export type OrderStatus = 'PENDING' | 'COMPLETED' | 'CHECKED_IN' | 'CANCELLED' | 'EXPIRED';
+
+export interface OrderRecord {
+    id: string;
+    event_id: string;
+    event_title: string;
+    venue_name: string;
+    event_date: string;
+    poster_url: string | null;
+    zone_id: string | null;
+    quantity: number;
+    total_amount: number;
+    status: OrderStatus;
+    created_at: string;
+    checked_in_at: string | null;
+}
+
+/** Fetches the authenticated user's real order history. */
+export function getMyOrders() {
+    return apiFetch<{ orders: OrderRecord[] }>('/api/v1/orders/my-orders');
+}
+
+export interface UpdateProfilePayload {
+    full_name: string;
+    phone: string;
+    national_id: string;
+}
+
+/** Updates the authenticated user's name/phone/national ID. */
+export function updateUserProfile(payload: UpdateProfilePayload) {
+    return apiFetch<{ user: ApiUserResponse }>('/api/v1/users/profile', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Gate-side scan: validates an order id and checks the ticket in. ADMIN/GATE_STAFF only. */
+export function verifyTicketScan(orderId: string) {
+    return apiFetch<{ order: OrderRecord; holder?: { full_name: string; email: string } }>('/api/v1/tickets/verify', {
+        method: 'POST',
+        body: JSON.stringify({ order_id: orderId }),
+    });
+}

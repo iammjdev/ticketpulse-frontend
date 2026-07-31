@@ -4,16 +4,20 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDictionary } from '@/store/useLanguageStore';
-import { ArrowLeft, Phone, Mail, Lock, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, User, Phone, Mail, Lock, IdCard, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 export default function SettingsPage() {
     const { user, updateProfile, changePassword } = useAuthStore();
     const { t } = useDictionary();
 
+    const [fullName, setFullName] = useState(user?.name ?? '');
     const [phone, setPhone] = useState(user?.phone ?? '');
+    const [nationalId, setNationalId] = useState(user?.nationalId ?? '');
     const [marketingEmails, setMarketingEmails] = useState(true);
     const [smsAlerts, setSmsAlerts] = useState(true);
     const [savedMessage, setSavedMessage] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [isSavingDetails, setIsSavingDetails] = useState(false);
 
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -23,11 +27,18 @@ export default function SettingsPage() {
 
     if (!user) return null; // ProtectedRoute redirects before this renders
 
-    const handleSaveDetails = (e: React.FormEvent) => {
+    const handleSaveDetails = async (e: React.FormEvent) => {
         e.preventDefault();
-        updateProfile({ phone });
-        setSavedMessage(t.settings.savedMessage);
-        setTimeout(() => setSavedMessage(null), 3000);
+        setSaveError(null);
+        setIsSavingDetails(true);
+        const result = await updateProfile({ name: fullName, phone, nationalId });
+        setIsSavingDetails(false);
+        if (result.ok) {
+            setSavedMessage(t.settings.savedMessage);
+            setTimeout(() => setSavedMessage(null), 3000);
+        } else {
+            setSaveError(result.error ?? 'Failed to save your details.');
+        }
     };
 
     const handleChangePassword = async (e: React.FormEvent) => {
@@ -35,7 +46,7 @@ export default function SettingsPage() {
         setPasswordError(null);
         setPasswordSaved(false);
 
-        if (newPassword.length < 8) {
+        if (newPassword.length < 6) {
             setPasswordError(t.auth.passwordTooShort);
             return;
         }
@@ -82,6 +93,12 @@ export default function SettingsPage() {
                             <span>{savedMessage}</span>
                         </div>
                     )}
+                    {saveError && (
+                        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs">
+                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            <span>{saveError}</span>
+                        </div>
+                    )}
 
                     <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-ink">{t.auth.email}</label>
@@ -98,6 +115,20 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="space-y-1.5">
+                        <label htmlFor="fullName" className="block text-xs font-semibold text-ink">{t.auth.fullName}</label>
+                        <div className="relative">
+                            <User className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                id="fullName"
+                                type="text"
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-1.5">
                         <label htmlFor="phone" className="block text-xs font-semibold text-ink">{t.auth.phone}</label>
                         <div className="relative">
                             <Phone className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
@@ -109,6 +140,22 @@ export default function SettingsPage() {
                                 className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                             />
                         </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label htmlFor="nationalId" className="block text-xs font-semibold text-ink">{t.auth.nationalId}</label>
+                        <div className="relative">
+                            <IdCard className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                id="nationalId"
+                                type="text"
+                                value={nationalId}
+                                onChange={(e) => setNationalId(e.target.value)}
+                                className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                                placeholder="1-2345-67890-12-3"
+                            />
+                        </div>
+                        <p className="text-[10px] text-muted">{t.auth.nationalIdHint}</p>
                     </div>
 
                     <div className="space-y-2 pt-2 border-t border-line">
@@ -135,9 +182,10 @@ export default function SettingsPage() {
 
                     <button
                         type="submit"
-                        className="w-full py-3 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold transition"
+                        disabled={isSavingDetails}
+                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold transition"
                     >
-                        {t.settings.saveChanges}
+                        {isSavingDetails ? <Loader2 className="h-4 w-4 animate-spin" /> : t.settings.saveChanges}
                     </button>
                 </form>
 
@@ -165,7 +213,7 @@ export default function SettingsPage() {
                             <input
                                 id="newPassword"
                                 type="password"
-                                minLength={8}
+                                minLength={6}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
