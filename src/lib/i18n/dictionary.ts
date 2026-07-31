@@ -354,7 +354,7 @@ const th: Dictionary = {
         adminLoginTitle: 'เข้าสู่ระบบสำหรับเจ้าหน้าที่',
         adminLoginSubtitle: 'จำกัดสิทธิ์เฉพาะเจ้าหน้าที่ TicketPulse เท่านั้น',
         adminLoginCta: 'เข้าสู่หลังบ้าน',
-        adminDemoHint: 'บัญชีผู้ดูแลทดลอง: admin@ticketpulse.co.th รหัสผ่าน admin1234',
+        adminDemoHint: 'บัญชีผู้ดูแลทดลอง: admin@ticketpulse.com รหัสผ่าน admin123456',
     },
     profile: {
         title: 'โปรไฟล์ของฉัน',

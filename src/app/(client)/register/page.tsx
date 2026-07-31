@@ -82,7 +82,7 @@ function RegisterForm() {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 className="w-full rounded-xl border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                                placeholder="Somchai Jaidee"
+                                placeholder="ํYour name"
                             />
                         </div>
                     </div>
