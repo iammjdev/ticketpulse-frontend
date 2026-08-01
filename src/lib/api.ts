@@ -232,6 +232,28 @@ export function createAdminEvent(payload: CreateEventPayload) {
     });
 }
 
+export interface WarmupStockPayload {
+    event_id: string;
+    zone_id: string;
+    stock: number;
+}
+
+export interface WarmupStockResponse {
+    message: string;
+    event_id: string;
+    zone_id: string;
+    stock: number;
+}
+
+/** Pushes a zone's ticket stock counter into Redis. Standalone dev/ops utility route —
+ * unauthenticated on the backend, separate from the auto-warmup baked into createAdminEvent. */
+export function warmupTicketStock(payload: WarmupStockPayload) {
+    return apiFetch<WarmupStockResponse>('/api/v1/tickets/warmup', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
 function newsQueryString(params: FetchNewsListParams): string {
     const qs = new URLSearchParams();
     if (params.category) qs.set('category', params.category);

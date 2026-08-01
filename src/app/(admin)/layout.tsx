@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useIsClient } from '@/hooks/useIsClient';
 import AdminHeader from '@/components/admin/AdminHeader';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import Spinner from '@/components/ui/Spinner';
@@ -12,6 +13,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const { user, isAuthenticated } = useAuthStore();
     const isAuthorizedAdmin = isAuthenticated && user?.role === 'ADMIN';
 
+    // useAuthStore reads localStorage synchronously at store init, so on the client it can
+    // already report the real auth state on the very first hydration pass while the server
+    // (no localStorage) always rendered the spinner branch. Gating on `mounted` — false on
+    // both the server render and the client's first hydration render — keeps that first paint
+    // identical; the branch only flips once we're safely past hydration.
+    const mounted = useIsClient();
+
     useEffect(() => {
         if (!isAuthenticated) {
             router.replace('/admin/login');
@@ -20,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
     }, [isAuthenticated, user, router]);
 
-    if (!isAuthorizedAdmin) {
+    if (!mounted || !isAuthorizedAdmin) {
         return (
             <div className="min-h-screen grid place-items-center bg-surface">
                 <Spinner />

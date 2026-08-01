@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,7 +37,9 @@ export default function RootLayout({
     >
       <head>
         {/* Apply persisted theme before hydration/paint to avoid a light-flash on load. */}
-        <script
+        <Script
+          id="theme-init"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var s=localStorage.getItem('tp-theme');if(s){var t=JSON.parse(s).state.theme;if(t==='light'){document.documentElement.setAttribute('data-theme','light');}}}catch(e){}})();`,
           }}

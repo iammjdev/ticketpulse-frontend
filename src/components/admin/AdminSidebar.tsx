@@ -5,18 +5,22 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
     LayoutDashboard,
+    CalendarRange,
     Activity,
-    QrCode,
+    Users,
     Newspaper,
-    Zap,
+    QrCode,
+    CreditCard,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-    { label: 'Metrics Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Queue Traffic Control', href: '/admin/queue', icon: Activity },
-    { label: 'Gate Ticket Scanner', href: '/admin/scanner', icon: QrCode },
-    { label: 'News & Announcements', href: '/admin/news', icon: Newspaper },
-    { label: 'Payment Simulator', href: '/admin/payment-simulator', icon: Zap },
+    { label: 'Executive Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Events Management', href: '/admin/events', icon: CalendarRange },
+    { label: 'Queue Control Room', href: '/admin/queue', icon: Activity },
+    { label: 'User Management', href: '/admin/users', icon: Users },
+    { label: 'News & Banner CMS', href: '/admin/news', icon: Newspaper },
+    { label: 'Gate QR Scanner', href: '/admin/scanner', icon: QrCode },
+    { label: 'Payment Simulator', href: '/admin/payment-simulator', icon: CreditCard },
 ];
 
 export default function AdminSidebar() {
@@ -29,7 +33,7 @@ export default function AdminSidebar() {
             </span>
             {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                     <Link
                         key={item.href}
