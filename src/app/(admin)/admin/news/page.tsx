@@ -1,40 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import {
-    Newspaper,
-    Plus,
-    Pencil,
-    Trash2,
-    Eye,
-    X,
-    Loader2,
-    CheckCircle2,
-    AlertCircle,
-} from 'lucide-react';
-import { fetchAdminNewsList, createAdminNews, updateAdminNews, deleteAdminNews } from '@/lib/api';
-import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS, type NewsArticle, type NewsCategory } from '@/types/news';
+import { Newspaper, Plus, Pencil, Trash2, Eye } from 'lucide-react';
+import { fetchAdminNewsList, updateAdminNews, deleteAdminNews } from '@/lib/api';
+import { NEWS_CATEGORY_LABELS, type NewsArticle } from '@/types/news';
 import { cn } from '@/lib/utils';
-
-type DraftForm = {
-    title: string;
-    slug: string;
-    summary: string;
-    content: string;
-    cover_image: string;
-    category: NewsCategory;
-    is_published: boolean;
-};
-
-const EMPTY_DRAFT: DraftForm = {
-    title: '',
-    slug: '',
-    summary: '',
-    content: '',
-    cover_image: '',
-    category: 'ANNOUNCEMENT',
-    is_published: true,
-};
+import NewsEditorModal, { EMPTY_DRAFT, type DraftForm } from '@/components/admin/NewsEditorModal';
+import Button from '@/components/ui/Button';
+import Spinner from '@/components/ui/Spinner';
 
 function toDraft(article: NewsArticle): DraftForm {
     return {
@@ -46,180 +19,6 @@ function toDraft(article: NewsArticle): DraftForm {
         category: article.category,
         is_published: article.is_published,
     };
-}
-
-function ArticleDrawer({
-    editingId,
-    initial,
-    onClose,
-    onSaved,
-}: {
-    editingId: string | null;
-    initial: DraftForm;
-    onClose: () => void;
-    onSaved: () => void;
-}) {
-    const [draft, setDraft] = useState<DraftForm>(initial);
-    const [isSaving, setIsSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const set = <K extends keyof DraftForm>(key: K, value: DraftForm[K]) =>
-        setDraft((d) => ({ ...d, [key]: value }));
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!draft.title.trim() || !draft.summary.trim() || !draft.content.trim()) {
-            setError('Title, summary, and content are required.');
-            return;
-        }
-        setIsSaving(true);
-        setError(null);
-        try {
-            const payload = {
-                title: draft.title.trim(),
-                slug: draft.slug.trim() || undefined,
-                summary: draft.summary.trim(),
-                content: draft.content.trim(),
-                cover_image: draft.cover_image.trim(),
-                category: draft.category,
-                is_published: draft.is_published,
-            };
-            if (editingId) {
-                await updateAdminNews(editingId, payload);
-            } else {
-                await createAdminNews(payload);
-            }
-            onSaved();
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to save article');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-            <form
-                onSubmit={handleSubmit}
-                className="relative w-full max-w-lg h-full bg-surface border-l border-line shadow-2xl flex flex-col"
-            >
-                <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-                    <h2 className="text-sm font-bold text-ink">{editingId ? 'Edit Article' : 'New Article'}</h2>
-                    <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-surface-alt transition">
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                    {error && (
-                        <div className="p-3 rounded-xl bg-danger/10 border border-danger/40 text-danger text-xs flex items-center gap-2">
-                            <AlertCircle className="w-4 h-4 shrink-0" />
-                            <span>{error}</span>
-                        </div>
-                    )}
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">Title</label>
-                        <input
-                            value={draft.title}
-                            onChange={(e) => set('title', e.target.value)}
-                            className="w-full px-3 py-2.5 rounded-xl bg-surface-alt border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                            placeholder="Gate Scanner Upgrade Notice"
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">
-                            Slug <span className="normal-case text-muted/70">(auto-generated if blank)</span>
-                        </label>
-                        <input
-                            value={draft.slug}
-                            onChange={(e) => set('slug', e.target.value)}
-                            className="w-full px-3 py-2.5 rounded-xl bg-surface-alt border border-line text-sm text-ink font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
-                            placeholder="gate-scanner-upgrade-notice"
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">Category</label>
-                        <select
-                            value={draft.category}
-                            onChange={(e) => set('category', e.target.value as NewsCategory)}
-                            className="w-full px-3 py-2.5 rounded-xl bg-surface-alt border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        >
-                            {NEWS_CATEGORIES.map((cat) => (
-                                <option key={cat} value={cat}>
-                                    {NEWS_CATEGORY_LABELS[cat]}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">Cover Image URL</label>
-                        <input
-                            value={draft.cover_image}
-                            onChange={(e) => set('cover_image', e.target.value)}
-                            className="w-full px-3 py-2.5 rounded-xl bg-surface-alt border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40"
-                            placeholder="https://..."
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">Summary</label>
-                        <textarea
-                            value={draft.summary}
-                            onChange={(e) => set('summary', e.target.value)}
-                            rows={2}
-                            className="w-full px-3 py-2.5 rounded-xl bg-surface-alt border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
-                            placeholder="One or two sentences shown on cards"
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">
-                            Content <span className="normal-case text-muted/70">(supports ## headings, - lists, **bold**)</span>
-                        </label>
-                        <textarea
-                            value={draft.content}
-                            onChange={(e) => set('content', e.target.value)}
-                            rows={10}
-                            className="w-full px-3 py-2.5 rounded-xl bg-surface-alt border border-line text-sm text-ink font-mono focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
-                        />
-                    </div>
-
-                    <label className="flex items-center gap-2.5 text-xs font-semibold text-ink cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={draft.is_published}
-                            onChange={(e) => set('is_published', e.target.checked)}
-                            className="h-4 w-4 rounded accent-primary"
-                        />
-                        Published (visible to the public)
-                    </label>
-                </div>
-
-                <div className="px-6 py-4 border-t border-line flex items-center gap-3">
-                    <button
-                        type="submit"
-                        disabled={isSaving}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:opacity-90 disabled:opacity-50 text-white text-xs font-bold transition"
-                    >
-                        {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                        {editingId ? 'Save Changes' : 'Create Article'}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="px-4 py-2.5 rounded-xl bg-surface-alt border border-line text-ink text-xs font-semibold hover:bg-line/30 transition"
-                    >
-                        Cancel
-                    </button>
-                </div>
-            </form>
-        </div>
-    );
 }
 
 export default function AdminNewsPage() {
@@ -278,14 +77,10 @@ export default function AdminNewsPage() {
                     <h1 className="text-2xl font-black text-ink tracking-tight">News & Announcements CMS</h1>
                     <p className="text-xs text-muted">Manage articles served on the public /news catalog</p>
                 </div>
-                <button
-                    type="button"
-                    onClick={() => setDrawer({ editingId: null, initial: EMPTY_DRAFT })}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:opacity-90 text-white text-xs font-bold transition shrink-0"
-                >
+                <Button onClick={() => setDrawer({ editingId: null, initial: EMPTY_DRAFT })} className="text-xs shrink-0">
                     <Plus className="w-4 h-4" />
                     New Article
-                </button>
+                </Button>
             </div>
 
             <div className="bg-surface-alt border border-line rounded-3xl overflow-hidden">
@@ -293,7 +88,7 @@ export default function AdminNewsPage() {
                     <div className="p-10 text-center text-xs text-danger">Failed to load articles.</div>
                 ) : !articles ? (
                     <div className="p-10 grid place-items-center">
-                        <Loader2 className="w-5 h-5 text-primary animate-spin" />
+                        <Spinner size="sm" />
                     </div>
                 ) : articles.length === 0 ? (
                     <div className="p-10 text-center text-xs text-muted flex flex-col items-center gap-2">
@@ -369,7 +164,7 @@ export default function AdminNewsPage() {
             </div>
 
             {drawer && (
-                <ArticleDrawer
+                <NewsEditorModal
                     editingId={drawer.editingId}
                     initial={drawer.initial}
                     onClose={() => setDrawer(null)}

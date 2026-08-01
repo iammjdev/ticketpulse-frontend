@@ -11,9 +11,10 @@ import { useSeatStore } from "@/store/useSeatStore";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useDictionary, useLanguageStore } from "@/store/useLanguageStore";
 import type { Lang } from "@/lib/i18n/dictionary";
-import ProfileDropdown, { TIER_BADGE_CLASS } from "@/components/navbar/ProfileDropdown";
+import ProfileDropdown, { TIER_BADGE_TONE } from "./ProfileDropdown";
+import Badge from "@/components/ui/Badge";
 
-export default function Navbar() {
+export default function ClientNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, logout, fetchMe } = useAuthStore();
   const resetQueue = useQueueStore((s) => s.reset);
@@ -164,9 +165,9 @@ export default function Navbar() {
                   <span className="block text-sm font-semibold text-ink truncate">{user.name}</span>
                   <span className="block text-[11px] text-muted truncate">{user.email}</span>
                 </span>
-                <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0", TIER_BADGE_CLASS[user.memberTier])}>
+                <Badge tone={TIER_BADGE_TONE[user.memberTier]} className="shrink-0">
                   {user.memberTier}
-                </span>
+                </Badge>
               </Link>
 
               <Link

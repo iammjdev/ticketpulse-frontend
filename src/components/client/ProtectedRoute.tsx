@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
-import { Loader2 } from 'lucide-react';
+import Spinner from '@/components/ui/Spinner';
 
 /** Wrap any client page with this to require authentication. Redirects to
  * `/login?redirect=<path>` when the session is missing, and holds off rendering
@@ -23,7 +23,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     if (!isAuthenticated) {
         return (
             <main className="min-h-[60vh] grid place-items-center bg-surface">
-                <Loader2 className="h-6 w-6 text-primary animate-spin" />
+                <Spinner />
             </main>
         );
     }

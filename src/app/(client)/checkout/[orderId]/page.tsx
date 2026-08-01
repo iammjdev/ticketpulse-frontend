@@ -26,7 +26,7 @@ import {
 } from '@/lib/api';
 import type { OrderStatus } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import ProtectedRoute from '@/components/client/ProtectedRoute';
 
 const POLL_INTERVAL_MS = 3000;
 const CHARGE_RETRY_LIMIT = 5;

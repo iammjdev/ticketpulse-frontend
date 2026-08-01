@@ -6,10 +6,10 @@ import { useQueueStore } from '@/store/useQueueStore';
 import { useSeatStore } from '@/store/useSeatStore';
 import { formatTHB } from '@/lib/events';
 import { fetchEventById, apiFetch, ApiError, type EventDetail } from '@/lib/api';
-import SeatPickerCanvas from '@/components/seat-map/SeatPickerCanvas';
+import SeatPickerCanvas from '@/components/client/SeatPickerCanvas';
 import { useDictionary } from '@/store/useLanguageStore';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import IdentityVerificationModal from '@/components/auth/IdentityVerificationModal';
+import ProtectedRoute from '@/components/client/ProtectedRoute';
+import IdentityVerificationModal from '@/components/client/IdentityVerificationModal';
 import { ArrowLeft, Lock, Loader2, AlertCircle } from 'lucide-react';
 
 function SeatsSkeleton() {

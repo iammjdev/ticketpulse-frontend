@@ -39,7 +39,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export default function Footer() {
+export default function ClientFooter() {
   return (
     <footer className="bg-surface border-t border-line text-muted">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">

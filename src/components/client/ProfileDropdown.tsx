@@ -12,11 +12,12 @@ import { useSeatStore } from '@/store/useSeatStore';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useDictionary, useLanguageStore } from '@/store/useLanguageStore';
 import type { Lang } from '@/lib/i18n/dictionary';
+import Badge, { type BadgeTone } from '@/components/ui/Badge';
 
-export const TIER_BADGE_CLASS: Record<UserProfile['memberTier'], string> = {
-    REGULAR: 'bg-surface text-muted border-line',
-    VIP: 'bg-gold/15 text-gold border-gold/30',
-    VVIP: 'bg-accent/15 text-accent border-accent/30',
+export const TIER_BADGE_TONE: Record<UserProfile['memberTier'], BadgeTone> = {
+    REGULAR: 'neutral',
+    VIP: 'gold',
+    VVIP: 'accent',
 };
 
 /** Floating glassmorphic profile menu: identity header, nav shortcuts, the
@@ -60,9 +61,9 @@ export default function ProfileDropdown() {
                 />
                 <span className="flex flex-col items-start leading-tight">
                     <span className="text-xs font-semibold text-ink max-w-[9rem] truncate">{user.name}</span>
-                    <span className={cn('text-[10px] font-bold px-1.5 rounded-full border leading-4', TIER_BADGE_CLASS[user.memberTier])}>
+                    <Badge tone={TIER_BADGE_TONE[user.memberTier]} className="leading-4">
                         {user.memberTier}
-                    </span>
+                    </Badge>
                 </span>
                 <ChevronDown className={cn('h-3.5 w-3.5 text-muted transition-transform', open && 'rotate-180')} />
             </button>
@@ -91,14 +92,9 @@ export default function ProfileDropdown() {
                                 <p className="text-[11px] text-muted truncate">{user.email}</p>
                             </div>
                         </div>
-                        <span
-                            className={cn(
-                                'inline-flex mt-2.5 mb-1 text-[10px] font-bold px-2 py-0.5 rounded-full border shadow-sm',
-                                TIER_BADGE_CLASS[user.memberTier]
-                            )}
-                        >
+                        <Badge tone={TIER_BADGE_TONE[user.memberTier]} className="mt-2.5 mb-1 shadow-sm">
                             {user.memberTier} {t.profile.member}
-                        </span>
+                        </Badge>
 
                         {/* Section 2: navigation */}
                         <div className="pt-2 space-y-0.5">

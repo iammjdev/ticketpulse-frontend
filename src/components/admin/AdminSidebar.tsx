@@ -1,0 +1,50 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+    LayoutDashboard,
+    Activity,
+    QrCode,
+    Newspaper,
+    Zap,
+} from 'lucide-react';
+
+const NAV_ITEMS = [
+    { label: 'Metrics Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Queue Traffic Control', href: '/admin/queue', icon: Activity },
+    { label: 'Gate Ticket Scanner', href: '/admin/scanner', icon: QrCode },
+    { label: 'News & Announcements', href: '/admin/news', icon: Newspaper },
+    { label: 'Payment Simulator', href: '/admin/payment-simulator', icon: Zap },
+];
+
+export default function AdminSidebar() {
+    const pathname = usePathname();
+
+    return (
+        <aside className="w-full md:w-64 bg-surface-alt/60 border-r border-line p-4 space-y-2">
+            <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-muted block px-3 py-1">
+                CONTROL MODULES
+            </span>
+            {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                return (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+                            isActive
+                                ? 'bg-danger text-white shadow-lg shadow-danger/20'
+                                : 'text-muted hover:text-ink hover:bg-surface-alt'
+                        }`}
+                    >
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                    </Link>
+                );
+            })}
+        </aside>
+    );
+}

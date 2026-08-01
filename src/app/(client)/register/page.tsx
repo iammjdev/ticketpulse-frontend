@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDictionary } from '@/store/useLanguageStore';
-import OTPVerificationView from '@/components/auth/OTPVerificationView';
+import OTPVerificationView from '@/components/client/OTPVerificationView';
 import { Ticket, Mail, Lock, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 
 function RegisterForm() {

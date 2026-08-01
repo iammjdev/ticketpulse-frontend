@@ -293,6 +293,14 @@ export interface ChargeResponse {
     amount: number;
 }
 
+/** Re-triggers the e-ticket confirmation email for a PAID order. Rate limited server-side to
+ * 1 request/60s/order — a 429 response means the caller must wait before retrying. */
+export function resendTicketEmail(orderId: string) {
+    return apiFetch<{ message: string; order_id: string }>(`/api/v1/orders/${orderId}/resend-email`, {
+        method: 'POST',
+    });
+}
+
 /** Simulates initiating a gateway charge for a pending order. */
 export function createPaymentCharge(orderId: string, paymentMethod: PaymentMethod) {
     return apiFetch<ChargeResponse>('/api/v1/payments/charge', {

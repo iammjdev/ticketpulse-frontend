@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import HeroCarousel from "@/components/home/HeroCarousel";
-import CategoryNav from "@/components/home/CategoryNav";
-import EventSection from "@/components/home/EventSection";
-import NewsSection from "@/components/home/NewsSection";
-import Newsletter from "@/components/home/Newsletter";
+import HeroCarousel from "@/components/client/HeroCarousel";
+import CategoryNav from "@/components/client/CategoryNav";
+import EventSection from "@/components/client/EventSection";
+import NewsSection from "@/components/client/NewsSection";
+import Newsletter from "@/components/client/Newsletter";
 import { fetchEvents } from "@/lib/api";
 import { toDisplayEvent, type DisplayEvent } from "@/lib/events";
 import { useDictionary } from "@/store/useLanguageStore";

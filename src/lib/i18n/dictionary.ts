@@ -165,6 +165,10 @@ export interface Dictionary {
         saveToWallet: string;
         backToEvents: string;
         noActiveTicket: string;
+        eTicketSent: string;
+        resendEmail: string;
+        resendCooldown: string;
+        resendSuccess: string;
     };
 }
 
@@ -213,7 +217,7 @@ const en: Dictionary = {
         adminLoginTitle: 'Backstage Staff Login',
         adminLoginSubtitle: 'Restricted access — TicketPulse admin staff only.',
         adminLoginCta: 'Enter Backstage',
-        adminDemoHint: 'Demo admin account: admin@ticketpulse.com, password admin123456.',
+        adminDemoHint: 'Demo admin account: admin@ticketpulse.com, password TicketPulseDemo!2026.',
         enterVerificationCode: 'Enter Verification Code',
         otpSentTo: 'We sent a 6-digit code to',
         invalidOtp: 'Invalid or expired code. Please try again.',
@@ -333,6 +337,10 @@ const en: Dictionary = {
         saveToWallet: 'Save Pass to Apple / Google Wallet',
         backToEvents: 'Back to Events',
         noActiveTicket: 'No active ticket',
+        eTicketSent: 'E-Ticket Sent to Email',
+        resendEmail: 'Resend E-Ticket Email',
+        resendCooldown: 'Resend available in {n}s',
+        resendSuccess: 'E-ticket email resent!',
     },
 };
 
@@ -501,6 +509,10 @@ const th: Dictionary = {
         saveToWallet: 'บันทึกบัตรลง Apple / Google Wallet',
         backToEvents: 'กลับไปที่กิจกรรม',
         noActiveTicket: 'ไม่มีบัตรที่ใช้งานอยู่',
+        eTicketSent: 'ส่ง E-Ticket ไปที่อีเมลแล้ว',
+        resendEmail: 'ส่ง E-Ticket อีกครั้ง',
+        resendCooldown: 'ส่งอีกครั้งได้ใน {n} วินาที',
+        resendSuccess: 'ส่ง E-Ticket ทางอีเมลอีกครั้งแล้ว!',
     },
 };
 
