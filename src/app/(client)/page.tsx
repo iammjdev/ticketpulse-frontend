@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import HeroCarousel from "@/components/home/HeroCarousel";
 import CategoryNav from "@/components/home/CategoryNav";
 import EventSection from "@/components/home/EventSection";
+import NewsSection from "@/components/home/NewsSection";
 import Newsletter from "@/components/home/Newsletter";
 import { fetchEvents } from "@/lib/api";
 import { toDisplayEvent, type DisplayEvent } from "@/lib/events";
@@ -84,6 +85,8 @@ export default function HomePage() {
           viewAllHref="/events?status=coming-soon"
         />
       )}
+
+      <NewsSection />
 
       <Newsletter />
     </>

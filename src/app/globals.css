@@ -86,6 +86,25 @@ body {
   display: none;
 }
 
+/* Shimmer skeleton sweep — layered over a static bg-surface-alt block while data loads. */
+.tp-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.tp-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tp-text-primary) 8%, transparent), transparent);
+  animation: tp-shimmer-sweep 1.6s ease-in-out infinite;
+}
+@keyframes tp-shimmer-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

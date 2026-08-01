@@ -1,3 +1,11 @@
+import type {
+    NewsArticle,
+    NewsListResponse,
+    FetchNewsListParams,
+    CreateNewsPayload,
+    UpdateNewsPayload,
+} from '@/types/news';
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 export const TOKEN_STORAGE_KEY = 'ticketpulse_token';
@@ -221,5 +229,54 @@ export function createAdminEvent(payload: CreateEventPayload) {
     return apiFetch<{ event: EventDetail }>('/api/v1/admin/events', {
         method: 'POST',
         body: JSON.stringify(payload),
+    });
+}
+
+function newsQueryString(params: FetchNewsListParams): string {
+    const qs = new URLSearchParams();
+    if (params.category) qs.set('category', params.category);
+    if (params.search) qs.set('search', params.search);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return s ? `?${s}` : '';
+}
+
+/** Fetches published news articles, optionally filtered by category/search and paginated.
+ * The default (page 1, unfiltered) query is Redis-cached on the backend. */
+export function fetchNewsList(params: FetchNewsListParams = {}) {
+    return apiFetch<NewsListResponse>(`/api/v1/news${newsQueryString(params)}`);
+}
+
+/** Fetches a single published article by slug and bumps its view count. */
+export function fetchNewsBySlug(slug: string) {
+    return apiFetch<{ article: NewsArticle }>(`/api/v1/news/${encodeURIComponent(slug)}`);
+}
+
+/** Fetches every article (drafts included) for the admin CMS table. ADMIN only. */
+export function fetchAdminNewsList(params: FetchNewsListParams = {}) {
+    return apiFetch<NewsListResponse>(`/api/v1/admin/news${newsQueryString(params)}`);
+}
+
+/** Creates a new article. Slug auto-generates from title when omitted. ADMIN only. */
+export function createAdminNews(payload: CreateNewsPayload) {
+    return apiFetch<{ article: NewsArticle }>('/api/v1/admin/news', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Patches an existing article. ADMIN only. */
+export function updateAdminNews(id: string, payload: UpdateNewsPayload) {
+    return apiFetch<{ article: NewsArticle }>(`/api/v1/admin/news/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Deletes an article. ADMIN only. */
+export function deleteAdminNews(id: string) {
+    return apiFetch<{ message: string }>(`/api/v1/admin/news/${id}`, {
+        method: 'DELETE',
     });
 }
