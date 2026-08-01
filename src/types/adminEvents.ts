@@ -40,7 +40,8 @@ export interface AdminEventRow {
     title: string;
     description: string;
     bannerUrl: string;
-    category: EventCategory;
+    /** EventCategory for mock rows; empty string for real backend rows (no category column exists yet). */
+    category: EventCategory | '';
     venue: AdminVenue;
     eventDate: string;
     status: EventStatus;

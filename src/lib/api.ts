@@ -254,6 +254,116 @@ export function warmupTicketStock(payload: WarmupStockPayload) {
     });
 }
 
+/** List-view shape returned by GET /api/v1/admin/events — sold/revenue are aggregated from
+ * paid orders on the backend, not the seed-time seat_zones column. */
+export interface AdminEventSummary {
+    id: string;
+    title: string;
+    banner_url: string;
+    event_date: string;
+    status: EventStatus;
+    venue_name: string;
+    venue_location: string;
+    total_capacity: number;
+    tickets_sold: number;
+    revenue: number;
+}
+
+export interface AdminEventListResponse {
+    events: AdminEventSummary[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+}
+
+export interface FetchAdminEventsParams {
+    status?: EventStatus;
+    page?: number;
+    limit?: number;
+}
+
+/** Fetches every event regardless of status, paginated, with real sold-count/revenue. ADMIN only. */
+export function fetchAdminEvents(params: FetchAdminEventsParams = {}) {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return apiFetch<AdminEventListResponse>(`/api/v1/admin/events${s ? `?${s}` : ''}`);
+}
+
+/** Real backend user role — "STAFF_SCANNER" is accepted as a write-side alias for this value
+ * but the API always returns/stores GATE_STAFF. */
+export type AdminUserRole = 'USER' | 'ADMIN' | 'GATE_STAFF';
+
+/** Shape returned by GET /api/v1/admin/users. */
+export interface AdminUserRecord {
+    id: string;
+    email: string;
+    full_name: string;
+    phone: string;
+    role: AdminUserRole;
+    member_tier: 'REGULAR' | 'VIP' | 'VVIP';
+    is_verified: boolean;
+    is_suspended: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface AdminUserListResponse {
+    users: AdminUserRecord[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+}
+
+export interface FetchAdminUsersParams {
+    role?: AdminUserRole | 'STAFF_SCANNER';
+    search?: string;
+    page?: number;
+    limit?: number;
+}
+
+/** Fetches the user directory with optional role/search filters, paginated. ADMIN only. */
+export function fetchAdminUsers(params: FetchAdminUsersParams = {}) {
+    const qs = new URLSearchParams();
+    if (params.role) qs.set('role', params.role);
+    if (params.search) qs.set('search', params.search);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return apiFetch<AdminUserListResponse>(`/api/v1/admin/users${s ? `?${s}` : ''}`);
+}
+
+export interface UpdateAdminUserPayload {
+    role?: AdminUserRole | 'STAFF_SCANNER';
+    status?: 'ACTIVE' | 'SUSPENDED';
+}
+
+/** Patches a user's role and/or suspension status. At least one field is required. ADMIN only. */
+export function updateAdminUserRole(id: string, payload: UpdateAdminUserPayload) {
+    return apiFetch<{ user: AdminUserRecord }>(`/api/v1/admin/users/${id}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Shape returned by GET /api/v1/admin/stats — gross_revenue/tickets_sold are aggregated
+ * from paid orders in PostgreSQL, active_queue_length is summed across every event's Redis
+ * virtual-queue ZSET. */
+export interface AdminStats {
+    gross_revenue: number;
+    tickets_sold: number;
+    active_queue_length: number;
+}
+
+/** Fetches platform-wide gross revenue, tickets sold, and active queue length. ADMIN only. */
+export function fetchAdminStats() {
+    return apiFetch<AdminStats>('/api/v1/admin/stats');
+}
+
 function newsQueryString(params: FetchNewsListParams): string {
     const qs = new URLSearchParams();
     if (params.category) qs.set('category', params.category);

@@ -60,7 +60,7 @@ function buildLoginHistory(rng: () => number, count: number): AdminUserLoginEven
 
 function roleForIndex(i: number): AdminUserRole {
     if (i % 11 === 0) return 'ADMIN';
-    if (i % 4 === 0) return 'STAFF_SCANNER';
+    if (i % 4 === 0) return 'GATE_STAFF';
     return 'USER';
 }
 

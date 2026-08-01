@@ -1,18 +1,21 @@
-export type AdminUserRole = 'ADMIN' | 'USER' | 'STAFF_SCANNER';
+/** Mirrors the backend's real `user_role` enum (scripts/init.sql). The UI labels GATE_STAFF
+ * as "Staff Scanner" — the PATCH endpoint also accepts "STAFF_SCANNER" as a write-side alias
+ * for this same value, but reads always return the canonical GATE_STAFF. */
+export type AdminUserRole = 'ADMIN' | 'USER' | 'GATE_STAFF';
 export type AdminUserStatus = 'ACTIVE' | 'SUSPENDED';
 
 export const ADMIN_USER_ROLE_LABELS: Record<AdminUserRole, string> = {
     ADMIN: 'Admin',
     USER: 'User',
-    STAFF_SCANNER: 'Staff Scanner',
+    GATE_STAFF: 'Staff Scanner',
 };
 
-export const ADMIN_USER_ROLES: AdminUserRole[] = ['USER', 'STAFF_SCANNER', 'ADMIN'];
+export const ADMIN_USER_ROLES: AdminUserRole[] = ['USER', 'GATE_STAFF', 'ADMIN'];
 
 export const ADMIN_USER_ROLE_TABS: { key: AdminUserRole | 'ALL'; label: string }[] = [
     { key: 'ALL', label: 'All' },
     { key: 'USER', label: 'User' },
-    { key: 'STAFF_SCANNER', label: 'Staff Scanner' },
+    { key: 'GATE_STAFF', label: 'Staff Scanner' },
     { key: 'ADMIN', label: 'Admin' },
 ];
 

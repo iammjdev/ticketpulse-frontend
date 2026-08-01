@@ -6,7 +6,8 @@ import KPIGrid from '@/components/admin/dashboard/KPIGrid';
 import AnalyticsSection from '@/components/admin/dashboard/AnalyticsSection';
 import SystemHealthWidget from '@/components/admin/dashboard/SystemHealthWidget';
 import RecentOrdersTable from '@/components/admin/dashboard/RecentOrdersTable';
-import { getDashboardData } from '@/lib/admin/dashboardData';
+import { getDashboardData, formatCompactBaht } from '@/lib/admin/dashboardData';
+import { fetchAdminStats } from '@/lib/api';
 import type { DashboardData, DashboardRange } from '@/types/dashboard';
 
 export default function AdminDashboardPage() {
@@ -19,6 +20,28 @@ export default function AdminDashboardPage() {
     const load = useCallback((nextRange: DashboardRange) => {
         startTransition(async () => {
             const result = await getDashboardData(nextRange);
+            try {
+                // Ground the headline revenue/tickets/holds numbers in real PostgreSQL +
+                // Redis data when the admin stats endpoint is reachable; keep the mock
+                // deltas/progress bars (no real equivalent exists yet) and silently fall
+                // back to the fully-mocked KPI set on any network error.
+                const stats = await fetchAdminStats();
+                result.kpis = result.kpis.map((kpi) => {
+                    if (kpi.id === 'revenue') return { ...kpi, value: formatCompactBaht(stats.gross_revenue) };
+                    if (kpi.id === 'tickets') {
+                        const total = kpi.progress?.total ?? stats.tickets_sold;
+                        return {
+                            ...kpi,
+                            value: `${stats.tickets_sold.toLocaleString('en-US')} / ${total.toLocaleString('en-US')}`,
+                            progress: kpi.progress ? { ...kpi.progress, current: stats.tickets_sold } : kpi.progress,
+                        };
+                    }
+                    if (kpi.id === 'holds') return { ...kpi, value: stats.active_queue_length.toLocaleString('en-US') };
+                    return kpi;
+                });
+            } catch {
+                // Real stats unavailable — keep the mock-generated KPI set as-is.
+            }
             setData(result);
         });
     }, []);

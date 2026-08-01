@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { ShieldAlert, Server, Database, Cpu, ArrowLeft } from 'lucide-react';
+import { ShieldAlert, Server, Database, Cpu } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
+import AdminProfileDropdown from './AdminProfileDropdown';
 
 export default function AdminHeader() {
     return (
@@ -42,14 +44,11 @@ export default function AdminHeader() {
                 </div>
             </div>
 
-            {/* Exit Admin Button */}
-            <Link
-                href="/"
-                className="flex items-center space-x-1.5 px-3 py-1.5 bg-surface hover:bg-line/40 border border-line text-ink text-xs font-semibold rounded-lg transition"
-            >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Exit Backstage</span>
-            </Link>
+            <div className="flex items-center gap-2">
+                <ThemeToggle />
+                <LanguageToggle />
+                <AdminProfileDropdown />
+            </div>
         </header>
     );
 }

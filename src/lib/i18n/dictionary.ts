@@ -170,6 +170,73 @@ export interface Dictionary {
         resendCooldown: string;
         resendSuccess: string;
     };
+    admin: {
+        sidebar: {
+            controlModules: string;
+            dashboard: string;
+            events: string;
+            queue: string;
+            users: string;
+            news: string;
+            scanner: string;
+            payments: string;
+            collapse: string;
+            expand: string;
+        };
+        header: {
+            exitBackstage: string;
+            viewPublicSite: string;
+            systemSettings: string;
+            online: string;
+        };
+        common: {
+            search: string;
+            actions: string;
+            viewDetails: string;
+            configureSeats: string;
+            prewarmStock: string;
+            createEvent: string;
+            allStatuses: string;
+            noResults: string;
+            saveChanges: string;
+            saved: string;
+        };
+        events: {
+            title: string;
+            subtitle: string;
+            columnEvent: string;
+            columnVenue: string;
+            columnDate: string;
+            columnStatus: string;
+            columnSales: string;
+            columnRevenue: string;
+            statusUpcoming: string;
+            statusPreWaiting: string;
+            statusLive: string;
+            statusEnded: string;
+        };
+        users: {
+            title: string;
+            subtitle: string;
+            columnUser: string;
+            columnTier: string;
+            columnRole: string;
+            columnStatus: string;
+            columnLastLogin: string;
+            roleUser: string;
+            roleStaffScanner: string;
+            roleAdmin: string;
+            statusActive: string;
+            statusSuspended: string;
+            auditLog: string;
+        };
+        kpi: {
+            grossRevenue: string;
+            ticketsIssued: string;
+            activeHolds: string;
+            scanVelocity: string;
+        };
+    };
 }
 
 const en: Dictionary = {
@@ -342,6 +409,73 @@ const en: Dictionary = {
         resendCooldown: 'Resend available in {n}s',
         resendSuccess: 'E-ticket email resent!',
     },
+    admin: {
+        sidebar: {
+            controlModules: 'Control Modules',
+            dashboard: 'Executive Dashboard',
+            events: 'Events Management',
+            queue: 'Queue Control Room',
+            users: 'User Management',
+            news: 'News & Banner CMS',
+            scanner: 'Gate QR Scanner',
+            payments: 'Payment Simulator',
+            collapse: 'Collapse sidebar',
+            expand: 'Expand sidebar',
+        },
+        header: {
+            exitBackstage: 'Exit Backstage',
+            viewPublicSite: 'View Public Site',
+            systemSettings: 'System Settings',
+            online: 'Online',
+        },
+        common: {
+            search: 'Search',
+            actions: 'Actions',
+            viewDetails: 'View Details',
+            configureSeats: 'Configure Seats',
+            prewarmStock: 'Pre-warm Stock to Redis',
+            createEvent: 'Create Event',
+            allStatuses: 'All',
+            noResults: 'No results match this filter yet.',
+            saveChanges: 'Save Changes',
+            saved: 'Saved',
+        },
+        events: {
+            title: 'Events Management',
+            subtitle: 'Track ticket sales, revenue, and zone capacity across every event',
+            columnEvent: 'Event',
+            columnVenue: 'Venue',
+            columnDate: 'Date',
+            columnStatus: 'Status',
+            columnSales: 'Sales',
+            columnRevenue: 'Revenue',
+            statusUpcoming: 'Upcoming',
+            statusPreWaiting: 'Pre-Waiting',
+            statusLive: 'Live',
+            statusEnded: 'Ended',
+        },
+        users: {
+            title: 'User & RBAC Management',
+            subtitle: 'Manage roles, account status, and login audit trails',
+            columnUser: 'User',
+            columnTier: 'Tier',
+            columnRole: 'Role',
+            columnStatus: 'Status',
+            columnLastLogin: 'Last Login',
+            roleUser: 'User',
+            roleStaffScanner: 'Staff Scanner',
+            roleAdmin: 'Admin',
+            statusActive: 'Active',
+            statusSuspended: 'Suspended',
+            auditLog: 'View Audit Log',
+        },
+        kpi: {
+            grossRevenue: 'Gross Revenue',
+            ticketsIssued: 'Tickets Issued',
+            activeHolds: 'Redis Active Holds',
+            scanVelocity: 'Gate Scan Velocity',
+        },
+    },
 };
 
 const th: Dictionary = {
@@ -513,6 +647,73 @@ const th: Dictionary = {
         resendEmail: 'ส่ง E-Ticket อีกครั้ง',
         resendCooldown: 'ส่งอีกครั้งได้ใน {n} วินาที',
         resendSuccess: 'ส่ง E-Ticket ทางอีเมลอีกครั้งแล้ว!',
+    },
+    admin: {
+        sidebar: {
+            controlModules: 'โมดูลควบคุม',
+            dashboard: 'แดชบอร์ดผู้บริหาร',
+            events: 'จัดการกิจกรรม',
+            queue: 'ห้องควบคุมคิว',
+            users: 'จัดการผู้ใช้งาน',
+            news: 'จัดการข่าวและแบนเนอร์',
+            scanner: 'สแกน QR ที่ประตู',
+            payments: 'จำลองการชำระเงิน',
+            collapse: 'ย่อแถบเมนู',
+            expand: 'ขยายแถบเมนู',
+        },
+        header: {
+            exitBackstage: 'ออกจากหลังบ้าน',
+            viewPublicSite: 'ดูเว็บไซต์สาธารณะ',
+            systemSettings: 'ตั้งค่าระบบ',
+            online: 'ออนไลน์',
+        },
+        common: {
+            search: 'ค้นหา',
+            actions: 'การดำเนินการ',
+            viewDetails: 'ดูรายละเอียด',
+            configureSeats: 'ตั้งค่าที่นั่ง',
+            prewarmStock: 'อุ่นสต็อกเข้า Redis',
+            createEvent: 'สร้างกิจกรรม',
+            allStatuses: 'ทั้งหมด',
+            noResults: 'ไม่พบข้อมูลตามตัวกรองนี้',
+            saveChanges: 'บันทึกการเปลี่ยนแปลง',
+            saved: 'บันทึกแล้ว',
+        },
+        events: {
+            title: 'จัดการกิจกรรม',
+            subtitle: 'ติดตามยอดขายบัตร รายได้ และความจุแต่ละโซนในทุกกิจกรรม',
+            columnEvent: 'กิจกรรม',
+            columnVenue: 'สถานที่',
+            columnDate: 'วันที่',
+            columnStatus: 'สถานะ',
+            columnSales: 'ยอดขาย',
+            columnRevenue: 'รายได้',
+            statusUpcoming: 'เร็วๆ นี้',
+            statusPreWaiting: 'รอเปิดจำหน่าย',
+            statusLive: 'กำลังจำหน่าย',
+            statusEnded: 'สิ้นสุดแล้ว',
+        },
+        users: {
+            title: 'จัดการผู้ใช้งานและสิทธิ์',
+            subtitle: 'จัดการสิทธิ์ผู้ใช้ สถานะบัญชี และประวัติการเข้าสู่ระบบ',
+            columnUser: 'ผู้ใช้งาน',
+            columnTier: 'ระดับสมาชิก',
+            columnRole: 'สิทธิ์',
+            columnStatus: 'สถานะ',
+            columnLastLogin: 'เข้าสู่ระบบล่าสุด',
+            roleUser: 'ผู้ใช้ทั่วไป',
+            roleStaffScanner: 'เจ้าหน้าที่สแกน',
+            roleAdmin: 'ผู้ดูแลระบบ',
+            statusActive: 'ใช้งานอยู่',
+            statusSuspended: 'ถูกระงับ',
+            auditLog: 'ดูประวัติการเข้าสู่ระบบ',
+        },
+        kpi: {
+            grossRevenue: 'รายได้รวม',
+            ticketsIssued: 'บัตรที่ออกแล้ว',
+            activeHolds: 'การจองชั่วคราวใน Redis',
+            scanVelocity: 'อัตราการสแกนที่ประตู',
+        },
     },
 };
 
