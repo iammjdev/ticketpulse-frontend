@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PlusCircle, Flame, ScanLine, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DASHBOARD_RANGES, type DashboardRange } from '@/types/dashboard';
 import Button from '@/components/ui/Button';
+import PrewarmModal from './PrewarmModal';
 
 interface DashboardHeaderProps {
     range: DashboardRange;
@@ -14,6 +15,8 @@ interface DashboardHeaderProps {
     isRefreshing: boolean;
     lastUpdatedLabel: string;
 }
+
+const AUTO_REFRESH_INTERVAL_MS = 30_000;
 
 /** Ephemeral inline confirmation for quick actions that don't yet have a backend endpoint wired. */
 function useActionPing() {
@@ -25,14 +28,40 @@ function useActionPing() {
     return { message, ping };
 }
 
+function formatClock(date: Date) {
+    return date.toLocaleTimeString('en-US', { hour12: false });
+}
+
 export default function DashboardHeader({ range, onRangeChange, onRefresh, isRefreshing, lastUpdatedLabel }: DashboardHeaderProps) {
     const { message, ping } = useActionPing();
+    const [prewarmOpen, setPrewarmOpen] = useState(false);
+    const [syncedAt, setSyncedAt] = useState(() => new Date());
+
+    // Stamp the freshness clock the moment a refresh (manual or interval) actually completes.
+    const wasRefreshing = useRef(isRefreshing);
+    useEffect(() => {
+        if (wasRefreshing.current && !isRefreshing) {
+            setSyncedAt(new Date());
+        }
+        wasRefreshing.current = isRefreshing;
+    }, [isRefreshing]);
+
+    // Keep a stable interval that always calls the latest onRefresh without resetting itself
+    // on every re-render (onRefresh is a fresh closure each time the parent renders).
+    const onRefreshRef = useRef(onRefresh);
+    useEffect(() => {
+        onRefreshRef.current = onRefresh;
+    }, [onRefresh]);
+    useEffect(() => {
+        const id = window.setInterval(() => onRefreshRef.current(), AUTO_REFRESH_INTERVAL_MS);
+        return () => window.clearInterval(id);
+    }, []);
 
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1.5">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
                         <h1 className="text-xl font-black text-ink tracking-tight sm:text-2xl">TicketPulse Executive Overview</h1>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-1 text-[10px] font-bold text-success">
                             <span className="relative flex h-1.5 w-1.5">
@@ -41,6 +70,7 @@ export default function DashboardHeader({ range, onRangeChange, onRefresh, isRef
                             </span>
                             System Operational (Kafka &amp; Redis Synced)
                         </span>
+                        <span className="text-[10px] font-mono text-muted">Last synced: {formatClock(syncedAt)}</span>
                     </div>
                     <p className="text-xs text-muted">
                         Revenue, gate velocity, inventory, and infrastructure health, refreshed {lastUpdatedLabel}.
@@ -75,7 +105,7 @@ export default function DashboardHeader({ range, onRangeChange, onRefresh, isRef
                     <PlusCircle className="h-3.5 w-3.5" />
                     Create Event
                 </Button>
-                <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => ping('Redis stock pre-warm queued.')}>
+                <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => setPrewarmOpen(true)}>
                     <Flame className="h-3.5 w-3.5" />
                     Pre-warm Redis Stock
                 </Button>
@@ -97,6 +127,8 @@ export default function DashboardHeader({ range, onRangeChange, onRefresh, isRef
                     </span>
                 )}
             </div>
+
+            <PrewarmModal open={prewarmOpen} onClose={() => setPrewarmOpen(false)} />
         </div>
     );
 }
