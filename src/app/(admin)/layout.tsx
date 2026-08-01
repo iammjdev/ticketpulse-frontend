@@ -14,7 +14,8 @@ import {
     Database,
     ArrowLeft,
     Loader2,
-    Newspaper
+    Newspaper,
+    Zap
 } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -51,6 +52,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { label: 'Queue Traffic Control', href: '/admin/queue', icon: Activity },
         { label: 'Gate Ticket Scanner', href: '/admin/scanner', icon: QrCode },
         { label: 'News & Announcements', href: '/admin/news', icon: Newspaper },
+        { label: 'Payment Simulator', href: '/admin/payment-simulator', icon: Zap },
     ];
 
     return (

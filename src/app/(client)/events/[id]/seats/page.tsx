@@ -90,15 +90,16 @@ function SeatMapContent() {
                 }),
             });
 
+            const orderId = data.order_id ?? crypto.randomUUID();
             const seatIds = selectedSeats.map((s) => `${s.row}${s.number}`);
-            setReservationSuccess(data.order_id ?? crypto.randomUUID(), {
+            setReservationSuccess(orderId, {
                 eventTitle: event.title,
                 zoneLabel: activeZone.name,
                 seatIds,
                 amount: totalAmount,
             });
             clearSelection();
-            router.push('/checkout');
+            router.push(`/checkout/${orderId}`);
         } catch (err) {
             if (err instanceof ApiError) {
                 if (err.status === 403 && err.message === 'IDENTITY_VERIFICATION_REQUIRED') {

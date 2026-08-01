@@ -280,3 +280,42 @@ export function deleteAdminNews(id: string) {
         method: 'DELETE',
     });
 }
+
+export type PaymentMethod = 'PROMPTPAY' | 'CREDIT_CARD';
+
+/** Shape returned by POST /api/v1/payments/charge. qr_code_url/promptpay_payload are only
+ * populated for PROMPTPAY; expires_at is synced to the order's live Redis TTL. */
+export interface ChargeResponse {
+    charge_id: string;
+    qr_code_url: string;
+    promptpay_payload: string;
+    expires_at: string;
+    amount: number;
+}
+
+/** Simulates initiating a gateway charge for a pending order. */
+export function createPaymentCharge(orderId: string, paymentMethod: PaymentMethod) {
+    return apiFetch<ChargeResponse>('/api/v1/payments/charge', {
+        method: 'POST',
+        body: JSON.stringify({ order_id: orderId, payment_method: paymentMethod }),
+    });
+}
+
+export interface OrderStatusResponse {
+    order_id: string;
+    status: OrderStatus;
+    expires_in_seconds: number;
+}
+
+/** Fast poll target for the checkout page — current status + live countdown. */
+export function fetchOrderStatus(orderId: string) {
+    return apiFetch<OrderStatusResponse>(`/api/v1/orders/${orderId}/status`);
+}
+
+/** Applies the same success side effects as a real gateway webhook, without exposing the
+ * webhook HMAC secret to the frontend. ADMIN only — dev/demo tool. */
+export function simulatePaymentWebhook(orderId: string) {
+    return apiFetch<{ order_id: string; status: OrderStatus }>(`/api/v1/admin/payments/simulate/${orderId}`, {
+        method: 'POST',
+    });
+}
