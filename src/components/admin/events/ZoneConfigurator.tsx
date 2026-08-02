@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { warmupTicketStock, ApiError } from '@/lib/api';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
+import SeatLayoutGenerator from '@/components/admin/events/SeatLayoutGenerator';
 import type { AdminEventRow, AdminZoneRow } from '@/types/adminEvents';
 
 interface ZoneEditState {
@@ -203,6 +204,8 @@ export default function ZoneConfigurator({ event }: { event: AdminEventRow }) {
                     <ZoneCard key={zone.id} eventId={event.id} zone={zone} />
                 ))}
             </div>
+
+            <SeatLayoutGenerator eventId={event.id} zones={event.zones} />
         </div>
     );
 }

@@ -5,6 +5,7 @@ import type {
     CreateNewsPayload,
     UpdateNewsPayload,
 } from '@/types/news';
+import type { Seat } from '@/types/seatMap';
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -457,5 +458,41 @@ export function fetchOrderStatus(orderId: string) {
 export function simulatePaymentWebhook(orderId: string) {
     return apiFetch<{ order_id: string; status: OrderStatus }>(`/api/v1/admin/payments/simulate/${orderId}`, {
         method: 'POST',
+    });
+}
+
+/** Fetches an event's physical seat map merged with live HELD/SOLD status from Redis. */
+export function fetchEventSeats(eventId: string) {
+    return apiFetch<{ seats: Seat[] }>(`/api/v1/events/${eventId}/seats`);
+}
+
+export interface ReserveSeatResponse {
+    status: string;
+    message: string;
+    order_id: string;
+    seat_id: string;
+}
+
+/** Atomically holds one specific seat and kicks off its PENDING order. Requires auth. */
+export function reserveSeat(eventId: string, seatId: string) {
+    return apiFetch<ReserveSeatResponse>('/api/v1/tickets/reserve-seat', {
+        method: 'POST',
+        body: JSON.stringify({ event_id: eventId, seat_id: seatId }),
+    });
+}
+
+export interface AdminSeatInput {
+    zone_id: string;
+    row_label: string;
+    seat_number: number;
+    position_x: number;
+    position_y: number;
+}
+
+/** Batch-inserts (or upserts) an event's seat map layout coordinates. ADMIN only. */
+export function createAdminSeats(eventId: string, seats: AdminSeatInput[]) {
+    return apiFetch<{ message: string; count: number }>(`/api/v1/admin/events/${eventId}/seats`, {
+        method: 'POST',
+        body: JSON.stringify({ seats }),
     });
 }
