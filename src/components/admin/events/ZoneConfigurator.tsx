@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Zap, Save, Armchair, Users2, Check, AlertTriangle } from 'lucide-react';
+import { Zap, Save, Armchair, Users2, Check, AlertTriangle, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { warmupTicketStock, ApiError } from '@/lib/api';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import SeatLayoutGenerator from '@/components/admin/events/SeatLayoutGenerator';
+import AISeatMapUploaderModal from '@/components/seat-map/AISeatMapUploaderModal';
 import type { AdminEventRow, AdminZoneRow } from '@/types/adminEvents';
 
 interface ZoneEditState {
@@ -186,17 +187,23 @@ function ZoneCard({ eventId, zone }: { eventId: string; zone: AdminZoneRow }) {
     );
 }
 
-export default function ZoneConfigurator({ event }: { event: AdminEventRow }) {
+export default function ZoneConfigurator({ event, onZonesChanged }: { event: AdminEventRow; onZonesChanged?: () => void }) {
+    const [showAIModal, setShowAIModal] = useState(false);
+
     return (
         <div className="space-y-6">
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface-alt p-5">
                 <img src={event.bannerUrl} alt="" className="h-16 w-24 rounded-xl object-cover border border-line shrink-0" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                     <h2 className="text-base font-black text-ink truncate">{event.title}</h2>
                     <p className="text-xs text-muted">
                         {event.venue.name} · {new Date(event.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </p>
                 </div>
+                <Button variant="secondary" className="shrink-0 text-xs" onClick={() => setShowAIModal(true)}>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    AI Auto-Build Map
+                </Button>
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -206,6 +213,13 @@ export default function ZoneConfigurator({ event }: { event: AdminEventRow }) {
             </div>
 
             <SeatLayoutGenerator eventId={event.id} zones={event.zones} />
+
+            <AISeatMapUploaderModal
+                eventId={event.id}
+                open={showAIModal}
+                onClose={() => setShowAIModal(false)}
+                onGenerated={() => onZonesChanged?.()}
+            />
         </div>
     );
 }

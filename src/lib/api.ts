@@ -44,7 +44,8 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     const token = getStoredToken();
 
     const headers = new Headers(headersInit);
-    if (!headers.has('Content-Type') && rest.body) {
+    // FormData bodies need the browser to set their own multipart boundary — never force JSON on those.
+    if (!headers.has('Content-Type') && rest.body && !(rest.body instanceof FormData)) {
         headers.set('Content-Type', 'application/json');
     }
     if (token) {
@@ -494,5 +495,22 @@ export function createAdminSeats(eventId: string, seats: AdminSeatInput[]) {
     return apiFetch<{ message: string; count: number }>(`/api/v1/admin/events/${eventId}/seats`, {
         method: 'POST',
         body: JSON.stringify({ seats }),
+    });
+}
+
+export interface GenerateSeatsWithAIResponse {
+    seats: Seat[];
+    zones: Zone[];
+}
+
+/** Uploads a poster/seat-map image and asks the backend's AI vision synthesizer to infer
+ * zones, rows, and seats from it. The inferred zones and seats are persisted immediately —
+ * this is not a dry-run preview. ADMIN only. */
+export function generateSeatsWithAI(eventId: string, file: File) {
+    const formData = new FormData();
+    formData.append('poster_image', file);
+    return apiFetch<GenerateSeatsWithAIResponse>(`/api/v1/admin/events/${eventId}/seats/ai-generate`, {
+        method: 'POST',
+        body: formData,
     });
 }

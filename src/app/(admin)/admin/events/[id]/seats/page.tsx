@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, AlertTriangle } from 'lucide-react';
@@ -47,9 +47,24 @@ export default function EventSeatsPage() {
     const [event, setEvent] = useState<AdminEventRow | null>(null);
     const [status, setStatus] = useState<'loading' | 'ready' | 'not-found'>('loading');
 
+    const loadEvent = useCallback(async () => {
+        const mock = await getAdminEventById(eventId);
+        if (mock) {
+            setEvent(mock);
+            setStatus('ready');
+            return;
+        }
+        try {
+            const res = await fetchEventById(eventId);
+            setEvent(fromEventDetail(res.event));
+            setStatus('ready');
+        } catch {
+            setStatus('not-found');
+        }
+    }, [eventId]);
+
     useEffect(() => {
         let cancelled = false;
-
         (async () => {
             const mock = await getAdminEventById(eventId);
             if (cancelled) return;
@@ -67,7 +82,6 @@ export default function EventSeatsPage() {
                 if (!cancelled) setStatus('not-found');
             }
         })();
-
         return () => {
             cancelled = true;
         };
@@ -97,7 +111,7 @@ export default function EventSeatsPage() {
                 </div>
             )}
 
-            {status === 'ready' && event && <ZoneConfigurator event={event} />}
+            {status === 'ready' && event && <ZoneConfigurator event={event} onZonesChanged={loadEvent} />}
         </div>
     );
 }
