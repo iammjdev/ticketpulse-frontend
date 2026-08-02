@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { fetchAdminUsers, updateAdminUserRole, type AdminUserRecord } from '@/lib/api';
-import { getAdminUsers } from '@/lib/admin/usersData';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { AdminUserRole, AdminUserRow } from '@/types/adminUsers';
 import UserTable from '@/components/admin/users/UserTable';
@@ -16,36 +15,37 @@ function fromAdminUserRecord(u: AdminUserRecord): AdminUserRow {
         status: u.is_suspended ? 'SUSPENDED' : 'ACTIVE',
         memberTier: u.member_tier,
         createdAt: u.created_at,
-        lastLoginAt: null,
-        totalOrders: 0,
-        loginHistory: [],
+        lastLoginAt: u.last_login_at,
+        totalOrders: u.order_count,
+        loginHistory: u.login_events.map((ev) => ({
+            id: ev.id,
+            timestamp: ev.created_at,
+            ipAddress: ev.ip_address,
+            device: ev.user_agent,
+            success: ev.success,
+        })),
     };
 }
 
 export default function AdminUsersPage() {
     const { t } = useDictionary();
     const [users, setUsers] = useState<AdminUserRow[] | null>(null);
-    const [isLive, setIsLive] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         (async () => {
             try {
                 const res = await fetchAdminUsers({ limit: 100 });
                 setUsers(res.users.map(fromAdminUserRecord));
-                setIsLive(true);
+                setError(null);
             } catch {
-                const mock = await getAdminUsers();
-                setUsers(mock);
-                setIsLive(false);
+                setUsers([]);
+                setError('Failed to load users. Check that the backend API is running.');
             }
         })();
     }, []);
 
     const handleRoleChange = async (userId: string, role: AdminUserRole) => {
-        if (!isLive) {
-            setUsers((prev) => prev?.map((u) => (u.id === userId ? { ...u, role } : u)) ?? prev);
-            return;
-        }
         try {
             const res = await updateAdminUserRole(userId, { role });
             setUsers((prev) => prev?.map((u) => (u.id === userId ? fromAdminUserRecord(res.user) : u)) ?? prev);
@@ -59,10 +59,6 @@ export default function AdminUsersPage() {
         if (!current) return;
         const nextStatus = current.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
 
-        if (!isLive) {
-            setUsers((prev) => prev?.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u)) ?? prev);
-            return;
-        }
         try {
             const res = await updateAdminUserRole(userId, { status: nextStatus });
             setUsers((prev) => prev?.map((u) => (u.id === userId ? fromAdminUserRecord(res.user) : u)) ?? prev);
@@ -77,6 +73,12 @@ export default function AdminUsersPage() {
                 <h1 className="text-2xl font-black text-ink tracking-tight">{t.admin.users.title}</h1>
                 <p className="text-xs text-muted">{t.admin.users.subtitle}</p>
             </div>
+
+            {error && (
+                <div role="alert" className="p-4 rounded-2xl bg-danger/10 border border-danger/30 text-danger text-sm font-semibold">
+                    {error}
+                </div>
+            )}
 
             <UserTable users={users} onRoleChange={handleRoleChange} onStatusToggle={handleStatusToggle} />
         </div>

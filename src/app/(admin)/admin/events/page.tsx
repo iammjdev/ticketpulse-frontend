@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { fetchAdminEvents, type AdminEventSummary } from '@/lib/api';
-import { getAdminEvents } from '@/lib/admin/eventsData';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { AdminEventRow } from '@/types/adminEvents';
 import Button from '@/components/ui/Button';
@@ -31,14 +30,17 @@ function fromAdminEventSummary(e: AdminEventSummary): AdminEventRow {
 export default function AdminEventsPage() {
     const { t } = useDictionary();
     const [events, setEvents] = useState<AdminEventRow[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         (async () => {
             try {
                 const res = await fetchAdminEvents({ limit: 100 });
                 setEvents(res.events.map(fromAdminEventSummary));
+                setError(null);
             } catch {
-                setEvents(await getAdminEvents());
+                setEvents([]);
+                setError('Failed to load events. Check that the backend API is running.');
             }
         })();
     }, []);
@@ -57,6 +59,12 @@ export default function AdminEventsPage() {
                     </Button>
                 </Link>
             </div>
+
+            {error && (
+                <div role="alert" className="p-4 rounded-2xl bg-danger/10 border border-danger/30 text-danger text-sm font-semibold">
+                    {error}
+                </div>
+            )}
 
             <EventTable events={events} />
         </div>

@@ -3,16 +3,17 @@
 import React, { useMemo, useState } from 'react';
 import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatBaht } from '@/lib/admin/dashboardData';
+import { formatBaht } from '@/lib/format';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import { ORDER_STATUS_TABS, type AdminOrderRow, type AdminOrderStatus } from '@/types/dashboard';
 
 const STATUS_TONE: Record<AdminOrderStatus, BadgeTone> = {
-    PAID: 'success',
+    COMPLETED: 'success',
     PENDING: 'gold',
     CHECKED_IN: 'primary',
     CANCELLED: 'danger',
+    EXPIRED: 'neutral',
 };
 
 function formatTimestamp(iso: string) {

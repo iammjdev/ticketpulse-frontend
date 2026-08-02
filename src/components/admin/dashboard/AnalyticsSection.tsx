@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, PieChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatBaht, formatCompactBaht } from '@/lib/admin/dashboardData';
+import { formatBaht, formatCompactBaht } from '@/lib/format';
 import type { SalesPoint, ZoneBreakdown } from '@/types/dashboard';
 
 /** Validated against the dark surface (#121215) with scripts/validate_palette.js — see

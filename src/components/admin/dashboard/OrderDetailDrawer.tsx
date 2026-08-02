@@ -5,14 +5,15 @@ import { ShieldCheck, ShieldAlert, Mail, Calendar, MapPin, Ticket as TicketIcon,
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
-import { formatBaht } from '@/lib/admin/dashboardData';
+import { formatBaht } from '@/lib/format';
 import type { AdminOrderRow, AdminOrderStatus } from '@/types/dashboard';
 
 const STATUS_TONE: Record<AdminOrderStatus, BadgeTone> = {
-    PAID: 'success',
+    COMPLETED: 'success',
     PENDING: 'gold',
     CHECKED_IN: 'primary',
     CANCELLED: 'danger',
+    EXPIRED: 'neutral',
 };
 
 function formatDateTime(iso: string) {
@@ -101,26 +102,26 @@ export default function OrderDetailDrawer({ order, onClose, onStatusChange }: Or
                     <span className="block text-[10px] font-bold uppercase tracking-wide text-muted">Manual overrides</span>
                     <div className="flex flex-wrap gap-2">
                         {order.status === 'PENDING' && (
-                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'PAID')}>
+                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'COMPLETED')}>
                                 Mark as Paid
                             </Button>
                         )}
-                        {order.status === 'PAID' && (
+                        {order.status === 'COMPLETED' && (
                             <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'CHECKED_IN')}>
                                 Check In Manually
                             </Button>
                         )}
                         {order.status === 'CHECKED_IN' && (
-                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'PAID')}>
+                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'COMPLETED')}>
                                 Reverse Check-in
                             </Button>
                         )}
-                        {(order.status === 'PAID' || order.status === 'PENDING') && (
+                        {(order.status === 'COMPLETED' || order.status === 'PENDING') && (
                             <Button variant="danger" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'CANCELLED')}>
                                 Cancel Order
                             </Button>
                         )}
-                        {(order.status === 'PAID' || order.status === 'CHECKED_IN') && (
+                        {(order.status === 'COMPLETED' || order.status === 'CHECKED_IN') && (
                             <Button
                                 variant="ghost"
                                 className="text-xs px-3 py-2 border border-line"

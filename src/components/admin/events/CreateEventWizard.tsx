@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronLeft, ChevronRight, MapPin, Plus, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { createAdminEvent, ApiError, type CreateEventPayload, type EventStatus } from '@/lib/api';
-import { ADMIN_VENUES } from '@/lib/admin/eventsData';
+import { createAdminEvent, fetchAdminVenues, ApiError, type CreateEventPayload, type EventStatus, type Venue } from '@/lib/api';
 import { EVENT_CATEGORIES, type EventCategory, type EventZoneDraft } from '@/types/adminEvents';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -34,6 +33,20 @@ export default function CreateEventWizard() {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [createdEventId, setCreatedEventId] = useState<string | null>(null);
+    const [venues, setVenues] = useState<Venue[]>([]);
+    const [venuesError, setVenuesError] = useState<string | null>(null);
+
+    useEffect(() => {
+        (async () => {
+            try {
+                const res = await fetchAdminVenues();
+                setVenues(res.venues);
+                setVenuesError(null);
+            } catch {
+                setVenuesError('Failed to load venues. Check that the backend API is running.');
+            }
+        })();
+    }, []);
 
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
@@ -177,8 +190,13 @@ export default function CreateEventWizard() {
                     <div className="space-y-5">
                         <div>
                             <label className={labelClass}>Venue</label>
+                            {venuesError && (
+                                <div role="alert" className="mb-3 p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs font-semibold">
+                                    {venuesError}
+                                </div>
+                            )}
                             <div className="grid sm:grid-cols-2 gap-3">
-                                {ADMIN_VENUES.map((venue) => (
+                                {venues.map((venue) => (
                                     <button
                                         key={venue.id}
                                         type="button"

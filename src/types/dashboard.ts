@@ -54,14 +54,16 @@ export interface SystemHealthMetric {
     detail: string;
 }
 
-export type AdminOrderStatus = 'PAID' | 'PENDING' | 'CHECKED_IN' | 'CANCELLED';
+/** Mirrors the backend's real `order_status` enum (scripts/init.sql). */
+export type AdminOrderStatus = 'COMPLETED' | 'PENDING' | 'CHECKED_IN' | 'CANCELLED' | 'EXPIRED';
 
 export const ORDER_STATUS_TABS: { key: AdminOrderStatus | 'ALL'; label: string }[] = [
     { key: 'ALL', label: 'All' },
-    { key: 'PAID', label: 'Paid' },
+    { key: 'COMPLETED', label: 'Paid' },
     { key: 'PENDING', label: 'Pending' },
     { key: 'CHECKED_IN', label: 'Checked In' },
     { key: 'CANCELLED', label: 'Cancelled' },
+    { key: 'EXPIRED', label: 'Expired' },
 ];
 
 export interface AdminOrderRow {

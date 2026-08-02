@@ -95,6 +95,17 @@ export default function AdminLoginPage() {
 
                 <p className="text-[11px] text-muted text-center">{t.auth.adminDemoHint}</p>
             </form>
+
+            {/* DEV-ONLY: remove before shipping to production */}
+            <div className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-center space-y-1">
+                <p className="text-[11px] font-semibold text-warning uppercase tracking-wide">Dev credentials — remove before prod</p>
+                <p className="text-xs text-ink">
+                    <span className="text-muted">Email:</span> admin@ticketpulse.com
+                </p>
+                <p className="text-xs text-ink">
+                    <span className="text-muted">Password:</span> qoqDaU2H%MqHa4zL
+                </p>
+            </div>
         </div>
     );
 }

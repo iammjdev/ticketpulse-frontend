@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, AlertTriangle } from 'lucide-react';
-import { getAdminEventById } from '@/lib/admin/eventsData';
 import { fetchEventById } from '@/lib/api';
 import type { EventDetail } from '@/lib/api';
 import type { AdminEventRow, AdminZoneRow } from '@/types/adminEvents';
@@ -12,8 +11,7 @@ import Spinner from '@/components/ui/Spinner';
 import ZoneConfigurator from '@/components/admin/events/ZoneConfigurator';
 
 /** Adapts the real backend's EventDetail (GET /api/v1/events/:id) into the AdminEventRow
- * shape ZoneConfigurator expects — used as a fallback for events not present in the mock
- * events-list generator (e.g. one just created through the wizard). */
+ * shape ZoneConfigurator expects. */
 function fromEventDetail(detail: EventDetail): AdminEventRow {
     const zones: AdminZoneRow[] = detail.zones.map((z) => ({
         id: z.id,
@@ -48,12 +46,6 @@ export default function EventSeatsPage() {
     const [status, setStatus] = useState<'loading' | 'ready' | 'not-found'>('loading');
 
     const loadEvent = useCallback(async () => {
-        const mock = await getAdminEventById(eventId);
-        if (mock) {
-            setEvent(mock);
-            setStatus('ready');
-            return;
-        }
         try {
             const res = await fetchEventById(eventId);
             setEvent(fromEventDetail(res.event));
@@ -66,13 +58,6 @@ export default function EventSeatsPage() {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const mock = await getAdminEventById(eventId);
-            if (cancelled) return;
-            if (mock) {
-                setEvent(mock);
-                setStatus('ready');
-                return;
-            }
             try {
                 const res = await fetchEventById(eventId);
                 if (cancelled) return;

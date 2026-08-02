@@ -204,6 +204,11 @@ export function fetchEvents() {
     return apiFetch<{ events: EventSummary[] }>('/api/v1/events');
 }
 
+/** Fetches every venue for the admin create-event wizard's venue picker. ADMIN only. */
+export function fetchAdminVenues() {
+    return apiFetch<{ venues: Venue[] }>('/api/v1/admin/venues');
+}
+
 /** Fetches a single event joined with its venue and ticket zones. */
 export function fetchEventById(eventId: string) {
     return apiFetch<{ event: EventDetail }>(`/api/v1/events/${eventId}`);
@@ -299,7 +304,17 @@ export function fetchAdminEvents(params: FetchAdminEventsParams = {}) {
  * but the API always returns/stores GATE_STAFF. */
 export type AdminUserRole = 'USER' | 'ADMIN' | 'GATE_STAFF';
 
-/** Shape returned by GET /api/v1/admin/users. */
+/** One row of a user's real login audit trail (login_events table). */
+export interface AdminLoginEventRecord {
+    id: string;
+    ip_address: string;
+    user_agent: string;
+    success: boolean;
+    created_at: string;
+}
+
+/** Shape returned by GET /api/v1/admin/users. last_login_at/order_count/login_events are
+ * aggregated server-side from login_events/orders — real, not client-computed. */
 export interface AdminUserRecord {
     id: string;
     email: string;
@@ -311,6 +326,9 @@ export interface AdminUserRecord {
     is_suspended: boolean;
     created_at: string;
     updated_at: string;
+    last_login_at: string | null;
+    order_count: number;
+    login_events: AdminLoginEventRecord[];
 }
 
 export interface AdminUserListResponse {
@@ -352,18 +370,161 @@ export function updateAdminUserRole(id: string, payload: UpdateAdminUserPayload)
     });
 }
 
-/** Shape returned by GET /api/v1/admin/stats — gross_revenue/tickets_sold are aggregated
- * from paid orders in PostgreSQL, active_queue_length is summed across every event's Redis
- * virtual-queue ZSET. */
+/** Shape returned by GET /api/v1/admin/stats — gross_revenue/tickets_sold/checked_in_count are
+ * aggregated from paid orders in PostgreSQL, active_queue_length/active_holds come from Redis,
+ * gate_scan_velocity is a trailing-60s check-in count. */
 export interface AdminStats {
     gross_revenue: number;
     tickets_sold: number;
+    checked_in_count: number;
+    checked_in_share: number;
     active_queue_length: number;
+    active_holds: number;
+    gate_scan_velocity: number;
 }
 
-/** Fetches platform-wide gross revenue, tickets sold, and active queue length. ADMIN only. */
+/** Fetches platform-wide revenue/ticket/queue/hold/scan-velocity stats. ADMIN only. */
 export function fetchAdminStats() {
     return apiFetch<AdminStats>('/api/v1/admin/stats');
+}
+
+export type DashboardRangeKey = 'today' | '7d' | '30d' | 'ytd';
+
+export interface AdminSalesPoint {
+    bucket: string;
+    revenue: number;
+    tickets_sold: number;
+}
+
+export interface AdminRangeTotal {
+    revenue: number;
+    tickets_sold: number;
+}
+
+/** Shape returned by GET /api/v1/admin/dashboard/sales-series — bucketed revenue/tickets for
+ * the requested range, plus current/prior period totals for a real delta computation. */
+export interface AdminSalesSeriesResponse {
+    range: DashboardRangeKey;
+    points: AdminSalesPoint[];
+    current_total: AdminRangeTotal;
+    prior_total: AdminRangeTotal;
+}
+
+/** Fetches the sales & ticket velocity time series for the given range. ADMIN only. */
+export function fetchAdminSalesSeries(range: DashboardRangeKey) {
+    return apiFetch<AdminSalesSeriesResponse>(`/api/v1/admin/dashboard/sales-series?range=${range}`);
+}
+
+export interface AdminZoneBreakdownRecord {
+    name: string;
+    sold: number;
+    capacity: number;
+    revenue: number;
+}
+
+/** Fetches sold/capacity/revenue aggregated per zone name across every event. ADMIN only. */
+export function fetchAdminZoneBreakdown() {
+    return apiFetch<{ zones: AdminZoneBreakdownRecord[] }>('/api/v1/admin/dashboard/zone-breakdown');
+}
+
+/** Shape returned by GET /api/v1/admin/dashboard/health — live Redis/Kafka/Postgres metrics. */
+export interface AdminSystemHealth {
+    redis: { status: 'healthy' | 'degraded'; active_holds: number };
+    kafka: { status: 'healthy' | 'degraded'; consumer_lag: number; topic: string; consumer_group: string };
+    postgres: {
+        status: 'healthy' | 'degraded';
+        total_conns: number;
+        idle_conns: number;
+        acquired_conns: number;
+        max_conns: number;
+        ping_ms: number;
+    };
+}
+
+/** Fetches live infrastructure health for the system health panel. ADMIN only. */
+export function fetchAdminSystemHealth() {
+    return apiFetch<AdminSystemHealth>('/api/v1/admin/dashboard/health');
+}
+
+/** Shape returned by GET /api/v1/admin/orders — every order platform-wide, joined with the
+ * placing user and event. */
+export interface AdminOrderRecord {
+    id: string;
+    user_id: string;
+    user_email: string;
+    user_full_name: string;
+    event_id: string;
+    event_title: string;
+    zone_id: string;
+    zone_name: string;
+    quantity: number;
+    total_amount: number;
+    status: OrderStatus;
+    created_at: string;
+    checked_in_at: string | null;
+    /** HMAC-SHA256(order id) — same signature embedded in the ticket's QR payload. */
+    signature: string;
+}
+
+export interface AdminOrderListResponse {
+    orders: AdminOrderRecord[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+}
+
+export interface FetchAdminOrdersParams {
+    status?: OrderStatus;
+    page?: number;
+    limit?: number;
+}
+
+/** Fetches every order platform-wide, optionally filtered by status, paginated. ADMIN only. */
+export function fetchAdminOrders(params: FetchAdminOrdersParams = {}) {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return apiFetch<AdminOrderListResponse>(`/api/v1/admin/orders${s ? `?${s}` : ''}`);
+}
+
+/** Shape returned by the admin queue control endpoints — real Redis-backed values, not
+ * simulated: backlog is the live ZCARD sum across every event's queue, release_rate/paused
+ * are persisted admin config read back on every call. */
+export interface AdminQueueStatus {
+    backlog: number;
+    release_rate: number;
+    paused: boolean;
+}
+
+/** Fetches the current virtual-queue backlog, dispatch rate, and pause state. ADMIN only. */
+export function fetchAdminQueueStatus() {
+    return apiFetch<AdminQueueStatus>('/api/v1/admin/queue/status');
+}
+
+/** Persists a new token-bucket dispatch rate (100-2000 users/sec). ADMIN only. */
+export function setAdminQueueRate(rate: number) {
+    return apiFetch<AdminQueueStatus>('/api/v1/admin/queue/rate', {
+        method: 'PUT',
+        body: JSON.stringify({ rate }),
+    });
+}
+
+/** Toggles the emergency dispatch-pause flag. ADMIN only. */
+export function setAdminQueuePaused(paused: boolean) {
+    return apiFetch<AdminQueueStatus>('/api/v1/admin/queue/pause', {
+        method: 'PUT',
+        body: JSON.stringify({ paused }),
+    });
+}
+
+/** Deletes every event's virtual-queue ZSET. ADMIN only, irreversible. */
+export function flushAdminQueue() {
+    return apiFetch<{ flushed_count: number }>('/api/v1/admin/queue/flush', {
+        method: 'POST',
+    });
 }
 
 function newsQueryString(params: FetchNewsListParams): string {
