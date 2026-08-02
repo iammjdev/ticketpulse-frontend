@@ -6,16 +6,14 @@ import KPIGrid from '@/components/admin/dashboard/KPIGrid';
 import AnalyticsSection from '@/components/admin/dashboard/AnalyticsSection';
 import SystemHealthWidget from '@/components/admin/dashboard/SystemHealthWidget';
 import RecentOrdersTable from '@/components/admin/dashboard/RecentOrdersTable';
-import { formatCompactBaht } from '@/lib/format';
+import { formatBytes, formatCompactBaht } from '@/lib/format';
 import {
     fetchAdminStats,
     fetchAdminSalesSeries,
     fetchAdminZoneBreakdown,
     fetchAdminSystemHealth,
-    fetchAdminOrders,
 } from '@/lib/api';
 import type {
-    AdminOrderRow,
     DashboardData,
     DashboardRange,
     KPICardData,
@@ -46,12 +44,11 @@ export default function AdminDashboardPage() {
     const load = useCallback((nextRange: DashboardRange) => {
         startTransition(async () => {
             try {
-                const [stats, series, zoneResp, health, ordersResp] = await Promise.all([
+                const [stats, series, zoneResp, health] = await Promise.all([
                     fetchAdminStats(),
                     fetchAdminSalesSeries(nextRange),
                     fetchAdminZoneBreakdown(),
                     fetchAdminSystemHealth(),
-                    fetchAdminOrders({ limit: 100 }),
                 ]);
 
                 const zones: ZoneBreakdown[] = zoneResp.zones.map((z) => ({
@@ -115,6 +112,13 @@ export default function AdminDashboardPage() {
                         detail: 'order:expire:* TTL keys currently tracked',
                     },
                     {
+                        id: 'redisMemory',
+                        label: 'Redis Memory Usage',
+                        status: health.redis.status === 'degraded' ? 'critical' : 'good',
+                        headline: formatBytes(health.redis.memory_used_bytes),
+                        detail: 'INFO memory · used_memory',
+                    },
+                    {
                         id: 'kafkaLag',
                         label: 'Kafka Consumer Lag',
                         status: health.kafka.status === 'degraded' ? 'critical' : health.kafka.consumer_lag > 4 ? 'warning' : 'good',
@@ -130,23 +134,7 @@ export default function AdminDashboardPage() {
                     },
                 ];
 
-                const orders: AdminOrderRow[] = ordersResp.orders.map((o) => ({
-                    id: o.id,
-                    customerName: o.user_full_name || o.user_email,
-                    customerEmail: o.user_email,
-                    eventTitle: o.event_title,
-                    zoneName: o.zone_name || '—',
-                    quantity: o.quantity,
-                    amount: o.total_amount,
-                    status: o.status,
-                    createdAt: o.created_at,
-                    checkedInAt: o.checked_in_at,
-                    signature: o.signature,
-                    // Server-computed HMAC — always internally consistent when freshly generated.
-                    signatureValid: true,
-                }));
-
-                setData({ range: nextRange, kpis, sales, zones, health: healthMetrics, orders, generatedAt: new Date().toISOString() });
+                setData({ range: nextRange, kpis, sales, zones, health: healthMetrics, generatedAt: new Date().toISOString() });
                 setError(null);
             } catch {
                 setError('Failed to load dashboard data. Check that the backend API is running.');
@@ -180,13 +168,13 @@ export default function AdminDashboardPage() {
                 </div>
             )}
 
-            <KPIGrid kpis={displayData?.kpis ?? null} />
+            <KPIGrid kpis={displayData?.kpis ?? null} sales={displayData?.sales} zones={displayData?.zones} />
 
             <AnalyticsSection sales={displayData?.sales ?? null} zones={displayData?.zones ?? null} />
 
             <SystemHealthWidget health={displayData?.health ?? null} />
 
-            <RecentOrdersTable orders={displayData?.orders ?? null} />
+            <RecentOrdersTable />
         </div>
     );
 }

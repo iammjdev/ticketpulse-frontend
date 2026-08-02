@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, CalendarRange, Eye, Settings2, Zap, Inbox, Check, X } from 'lucide-react';
+import { Search, CalendarRange, Eye, Settings2, Zap, Inbox, Check, X, Pencil, Trash2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { warmupTicketStock, fetchEventById, ApiError } from '@/lib/api';
+import { warmupTicketStock, fetchEventById, fetchAdminVenues, ApiError, type Venue } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { Dictionary } from '@/lib/i18n/dictionary';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import type { AdminEventRow } from '@/types/adminEvents';
 import type { EventStatus } from '@/lib/api';
@@ -17,19 +18,34 @@ const STATUS_TONE: Record<EventStatus, BadgeTone> = {
     PRE_WAITING: 'gold',
     LIVE: 'success',
     ENDED: 'neutral',
+    CANCELLED: 'danger',
 };
 
-const STATUS_LABEL_KEY: Record<EventStatus, keyof Dictionary['admin']['events']> = {
+const STATUS_LABEL_KEY: Record<Exclude<EventStatus, 'CANCELLED'>, keyof Dictionary['admin']['events']> = {
     UPCOMING: 'statusUpcoming',
     PRE_WAITING: 'statusPreWaiting',
     LIVE: 'statusLive',
     ENDED: 'statusEnded',
 };
 
-const STATUS_TAB_KEYS: (EventStatus | 'ALL')[] = ['ALL', 'UPCOMING', 'PRE_WAITING', 'LIVE', 'ENDED'];
+const LIFECYCLE_STATUSES: EventStatus[] = ['UPCOMING', 'PRE_WAITING', 'LIVE', 'ENDED', 'CANCELLED'];
+
+const STATUS_TAB_KEYS: (Exclude<EventStatus, 'CANCELLED'> | 'ALL')[] = ['ALL', 'UPCOMING', 'PRE_WAITING', 'LIVE', 'ENDED'];
+
+function statusLabel(t: Dictionary, status: EventStatus): string {
+    if (status === 'CANCELLED') return 'Cancelled';
+    return t.admin.events[STATUS_LABEL_KEY[status]];
+}
 
 function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function toDateTimeLocal(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function formatBaht(amount: number): string {
@@ -64,7 +80,7 @@ function EventDetailDrawer({ event, onClose }: { event: AdminEventRow | null; on
                 <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
                     <img src={event.bannerUrl} alt="" className="w-full h-36 object-cover rounded-xl border border-line" />
                     <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone={STATUS_TONE[event.status]}>{t.admin.events[STATUS_LABEL_KEY[event.status]]}</Badge>
+                        <Badge tone={STATUS_TONE[event.status]}>{statusLabel(t, event.status)}</Badge>
                         {event.category && <Badge tone="neutral">{event.category}</Badge>}
                     </div>
                     {event.description && <p className="text-muted leading-relaxed">{event.description}</p>}
@@ -112,14 +128,188 @@ function EventDetailDrawer({ event, onClose }: { event: AdminEventRow | null; on
     );
 }
 
+export interface EditEventInput {
+    venueId: string;
+    title: string;
+    description: string;
+    bannerUrl: string;
+    eventDate: string;
+    requiresIdVerification: boolean;
+}
+
+function EditEventModal({
+    event,
+    onClose,
+    onSubmit,
+}: {
+    event: AdminEventRow | null;
+    onClose: () => void;
+    onSubmit: (eventId: string, input: EditEventInput) => Promise<string | null>;
+}) {
+    const [venues, setVenues] = useState<Venue[]>([]);
+    const [venueId, setVenueId] = useState('');
+    const [title, setTitle] = useState('');
+    const [description, setDescription] = useState('');
+    const [bannerUrl, setBannerUrl] = useState('');
+    const [eventDate, setEventDate] = useState('');
+    const [requiresIdVerification, setRequiresIdVerification] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (!event) return;
+        let cancelled = false;
+        (async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const [venuesRes, detailRes] = await Promise.all([fetchAdminVenues(), fetchEventById(event.id)]);
+                if (cancelled) return;
+                setVenues(venuesRes.venues);
+                setVenueId(detailRes.event.venue.id);
+                setTitle(detailRes.event.title);
+                setDescription(detailRes.event.description);
+                setBannerUrl(detailRes.event.banner_url);
+                setEventDate(toDateTimeLocal(detailRes.event.event_date));
+                setRequiresIdVerification(detailRes.event.requires_id_verification);
+            } catch (err) {
+                if (!cancelled) setError(err instanceof ApiError ? err.message : 'Failed to load event details.');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [event]);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!event) return;
+        setSubmitting(true);
+        setError(null);
+        const failure = await onSubmit(event.id, {
+            venueId,
+            title,
+            description,
+            bannerUrl,
+            eventDate: new Date(eventDate).toISOString(),
+            requiresIdVerification,
+        });
+        setSubmitting(false);
+        if (failure) {
+            setError(failure);
+            return;
+        }
+        onClose();
+    };
+
+    return (
+        <Modal open={!!event} onClose={onClose} labelledBy="edit-event-title" title={event ? `Edit — ${event.title}` : ''} icon={<Pencil className="h-5 w-5" />}>
+            {loading ? (
+                <div className="space-y-2">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="tp-shimmer h-9 rounded-xl border border-line bg-surface" />
+                    ))}
+                </div>
+            ) : (
+                <form onSubmit={handleSubmit} className="space-y-3">
+                    {error && (
+                        <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs px-3 py-2">
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                            <span>{error}</span>
+                        </div>
+                    )}
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Title</span>
+                        <input
+                            required
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                    </label>
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Description</span>
+                        <textarea
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            rows={3}
+                            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                    </label>
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Banner image URL</span>
+                        <input
+                            value={bannerUrl}
+                            onChange={(e) => setBannerUrl(e.target.value)}
+                            placeholder="https://…"
+                            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                        <label className="block space-y-1">
+                            <span className="text-xs font-semibold text-ink">Venue</span>
+                            <select
+                                required
+                                value={venueId}
+                                onChange={(e) => setVenueId(e.target.value)}
+                                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            >
+                                {venues.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                        {v.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="block space-y-1">
+                            <span className="text-xs font-semibold text-ink">Event date</span>
+                            <input
+                                required
+                                type="datetime-local"
+                                value={eventDate}
+                                onChange={(e) => setEventDate(e.target.value)}
+                                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            />
+                        </label>
+                    </div>
+                    <label className="flex items-center gap-2 pt-1">
+                        <input
+                            type="checkbox"
+                            checked={requiresIdVerification}
+                            onChange={(e) => setRequiresIdVerification(e.target.checked)}
+                            className="h-4 w-4 rounded border-line accent-primary"
+                        />
+                        <span className="text-xs font-semibold text-ink">Requires National ID / Passport verification</span>
+                    </label>
+                    <Button type="submit" className="w-full" isLoading={submitting}>
+                        Save Changes
+                    </Button>
+                </form>
+            )}
+        </Modal>
+    );
+}
+
 type WarmupState = 'idle' | 'loading' | 'success' | 'error';
 
-export default function EventTable({ events }: { events: AdminEventRow[] | null }) {
+interface EventTableProps {
+    events: AdminEventRow[] | null;
+    onStatusChange: (eventId: string, status: EventStatus) => Promise<string | null>;
+    onEditEvent: (eventId: string, input: EditEventInput) => Promise<string | null>;
+    onDeleteEvent: (eventId: string) => Promise<string | null>;
+}
+
+export default function EventTable({ events, onStatusChange, onEditEvent, onDeleteEvent }: EventTableProps) {
     const { t } = useDictionary();
     const [statusFilter, setStatusFilter] = useState<EventStatus | 'ALL'>('ALL');
     const [search, setSearch] = useState('');
     const [detailEvent, setDetailEvent] = useState<AdminEventRow | null>(null);
+    const [editingEvent, setEditingEvent] = useState<AdminEventRow | null>(null);
     const [warmupStates, setWarmupStates] = useState<Record<string, WarmupState>>({});
+    const [rowError, setRowError] = useState<string | null>(null);
 
     const filtered = useMemo(() => {
         if (!events) return [];
@@ -162,6 +352,15 @@ export default function EventTable({ events }: { events: AdminEventRow[] | null 
         }
     };
 
+    const handleDelete = async (event: AdminEventRow) => {
+        if (!window.confirm(`Delete "${event.title}"? This cannot be undone, and only succeeds if no one has an active or completed order for it.`)) {
+            return;
+        }
+        setRowError(null);
+        const failure = await onDeleteEvent(event.id);
+        if (failure) setRowError(failure);
+    };
+
     return (
         <div className="rounded-3xl border border-line bg-surface-alt p-6 shadow-2xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -199,6 +398,13 @@ export default function EventTable({ events }: { events: AdminEventRow[] | null 
                     </button>
                 ))}
             </div>
+
+            {rowError && (
+                <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs px-3 py-2">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{rowError}</span>
+                </div>
+            )}
 
             {!events ? (
                 <div className="space-y-2">
@@ -242,7 +448,29 @@ export default function EventTable({ events }: { events: AdminEventRow[] | null 
                                         <td className="px-3 py-2.5 text-muted max-w-[160px] truncate">{event.venue.name}</td>
                                         <td className="px-3 py-2.5 font-mono text-muted whitespace-nowrap">{formatDate(event.eventDate)}</td>
                                         <td className="px-3 py-2.5">
-                                            <Badge tone={STATUS_TONE[event.status]}>{t.admin.events[STATUS_LABEL_KEY[event.status]]}</Badge>
+                                            <select
+                                                value={event.status}
+                                                onChange={async (e) => {
+                                                    const failure = await onStatusChange(event.id, e.target.value as EventStatus);
+                                                    if (failure) setRowError(failure);
+                                                }}
+                                                className={cn(
+                                                    'rounded-lg border bg-surface px-2 py-1 text-[10px] font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-primary/30',
+                                                    STATUS_TONE[event.status] === 'success'
+                                                        ? 'border-success/30 text-success'
+                                                        : STATUS_TONE[event.status] === 'gold'
+                                                        ? 'border-gold/30 text-gold'
+                                                        : STATUS_TONE[event.status] === 'danger'
+                                                        ? 'border-danger/30 text-danger'
+                                                        : 'border-line text-ink'
+                                                )}
+                                            >
+                                                {LIFECYCLE_STATUSES.map((s) => (
+                                                    <option key={s} value={s}>
+                                                        {statusLabel(t, s)}
+                                                    </option>
+                                                ))}
+                                            </select>
                                         </td>
                                         <td className="px-3 py-2.5">
                                             <SalesProgress sold={event.ticketsSold} total={event.totalCapacity} />
@@ -258,6 +486,15 @@ export default function EventTable({ events }: { events: AdminEventRow[] | null 
                                                     title={t.admin.common.viewDetails}
                                                 >
                                                     <Eye className="w-3.5 h-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditingEvent(event)}
+                                                    className="p-2 rounded-lg text-muted hover:text-primary hover:bg-primary/10 transition"
+                                                    aria-label={`Edit ${event.title}`}
+                                                    title="Edit event"
+                                                >
+                                                    <Pencil className="w-3.5 h-3.5" />
                                                 </button>
                                                 <Link
                                                     href={`/admin/events/${event.id}/seats`}
@@ -292,6 +529,15 @@ export default function EventTable({ events }: { events: AdminEventRow[] | null 
                                                         <Zap className="w-3.5 h-3.5" />
                                                     )}
                                                 </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(event)}
+                                                    className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition"
+                                                    aria-label={`Delete ${event.title}`}
+                                                    title="Delete event"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
@@ -303,6 +549,7 @@ export default function EventTable({ events }: { events: AdminEventRow[] | null 
             )}
 
             <EventDetailDrawer event={detailEvent} onClose={() => setDetailEvent(null)} />
+            <EditEventModal event={editingEvent} onClose={() => setEditingEvent(null)} onSubmit={onEditEvent} />
         </div>
     );
 }

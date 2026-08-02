@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { fetchAdminUsers, updateAdminUserRole, type AdminUserRecord } from '@/lib/api';
+import {
+    fetchAdminUsers,
+    updateAdminUserRole,
+    createAdminUser,
+    editAdminUser,
+    deleteAdminUser,
+    ApiError,
+    type AdminUserRecord,
+} from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { AdminUserRole, AdminUserRow } from '@/types/adminUsers';
 import UserTable from '@/components/admin/users/UserTable';
@@ -25,6 +33,10 @@ function fromAdminUserRecord(u: AdminUserRecord): AdminUserRow {
             success: ev.success,
         })),
     };
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+    return err instanceof ApiError ? err.message : fallback;
 }
 
 export default function AdminUsersPage() {
@@ -67,6 +79,36 @@ export default function AdminUsersPage() {
         }
     };
 
+    const handleCreateUser = async (input: { fullName: string; email: string; password: string; role: AdminUserRole }) => {
+        try {
+            const res = await createAdminUser({ full_name: input.fullName, email: input.email, password: input.password, role: input.role });
+            setUsers((prev) => (prev ? [fromAdminUserRecord(res.user), ...prev] : prev));
+            return null;
+        } catch (err) {
+            return errorMessage(err, 'Failed to create user.');
+        }
+    };
+
+    const handleEditUser = async (userId: string, input: { fullName: string; email: string; role: AdminUserRole; isSuspended: boolean }) => {
+        try {
+            const res = await editAdminUser(userId, { full_name: input.fullName, email: input.email, role: input.role, is_suspended: input.isSuspended });
+            setUsers((prev) => prev?.map((u) => (u.id === userId ? fromAdminUserRecord(res.user) : u)) ?? prev);
+            return null;
+        } catch (err) {
+            return errorMessage(err, 'Failed to update user.');
+        }
+    };
+
+    const handleDeleteUser = async (userId: string) => {
+        try {
+            await deleteAdminUser(userId);
+            setUsers((prev) => prev?.filter((u) => u.id !== userId) ?? prev);
+            return null;
+        } catch (err) {
+            return errorMessage(err, 'Failed to delete user.');
+        }
+    };
+
     return (
         <div className="space-y-8 max-w-6xl mx-auto">
             <div>
@@ -80,7 +122,14 @@ export default function AdminUsersPage() {
                 </div>
             )}
 
-            <UserTable users={users} onRoleChange={handleRoleChange} onStatusToggle={handleStatusToggle} />
+            <UserTable
+                users={users}
+                onRoleChange={handleRoleChange}
+                onStatusToggle={handleStatusToggle}
+                onCreateUser={handleCreateUser}
+                onEditUser={handleEditUser}
+                onDeleteUser={handleDeleteUser}
+            />
         </div>
     );
 }

@@ -47,7 +47,7 @@ export interface ZoneBreakdown {
 export type HealthStatus = 'good' | 'warning' | 'critical';
 
 export interface SystemHealthMetric {
-    id: 'redisQueue' | 'kafkaLag' | 'postgresPool';
+    id: 'redisQueue' | 'redisMemory' | 'kafkaLag' | 'postgresPool';
     label: string;
     status: HealthStatus;
     headline: string;
@@ -88,6 +88,5 @@ export interface DashboardData {
     sales: SalesPoint[];
     zones: ZoneBreakdown[];
     health: SystemHealthMetric[];
-    orders: AdminOrderRow[];
     generatedAt: string;
 }

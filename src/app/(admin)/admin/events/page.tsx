@@ -1,13 +1,21 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { fetchAdminEvents, type AdminEventSummary } from '@/lib/api';
+import {
+    fetchAdminEvents,
+    updateAdminEvent,
+    transitionEventStatus,
+    deleteAdminEvent,
+    ApiError,
+    type AdminEventSummary,
+    type EventStatus,
+} from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { AdminEventRow } from '@/types/adminEvents';
 import Button from '@/components/ui/Button';
-import EventTable from '@/components/admin/events/EventTable';
+import EventTable, { type EditEventInput } from '@/components/admin/events/EventTable';
 
 function fromAdminEventSummary(e: AdminEventSummary): AdminEventRow {
     return {
@@ -27,13 +35,22 @@ function fromAdminEventSummary(e: AdminEventSummary): AdminEventRow {
     };
 }
 
+function errorMessage(err: unknown, fallback: string): string {
+    return err instanceof ApiError ? err.message : fallback;
+}
+
 export default function AdminEventsPage() {
     const { t } = useDictionary();
     const [events, setEvents] = useState<AdminEventRow[] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        (async () => {
+    const [, startTransition] = useTransition();
+
+    // `startTransition` — not a state setter React tracks — owns the async fetch; the actual
+    // setState calls only ever run after the await settles, so no setState happens
+    // synchronously during the effect body itself.
+    const loadEvents = useCallback(() => {
+        startTransition(async () => {
             try {
                 const res = await fetchAdminEvents({ limit: 100 });
                 setEvents(res.events.map(fromAdminEventSummary));
@@ -42,8 +59,51 @@ export default function AdminEventsPage() {
                 setEvents([]);
                 setError('Failed to load events. Check that the backend API is running.');
             }
-        })();
+        });
     }, []);
+
+    useEffect(() => {
+        loadEvents();
+    }, [loadEvents]);
+
+    // Status/metadata changes are re-aggregated server-side (sold/revenue/capacity), so a
+    // full reload keeps the table's computed columns accurate rather than patching them locally.
+    const handleStatusChange = async (eventId: string, status: EventStatus) => {
+        try {
+            await transitionEventStatus(eventId, status);
+            await loadEvents();
+            return null;
+        } catch (err) {
+            return errorMessage(err, 'Failed to update event status.');
+        }
+    };
+
+    const handleEditEvent = async (eventId: string, input: EditEventInput) => {
+        try {
+            await updateAdminEvent(eventId, {
+                venue_id: input.venueId,
+                title: input.title,
+                description: input.description,
+                banner_url: input.bannerUrl,
+                event_date: input.eventDate,
+                requires_id_verification: input.requiresIdVerification,
+            });
+            await loadEvents();
+            return null;
+        } catch (err) {
+            return errorMessage(err, 'Failed to update event.');
+        }
+    };
+
+    const handleDeleteEvent = async (eventId: string) => {
+        try {
+            await deleteAdminEvent(eventId);
+            setEvents((prev) => prev?.filter((e) => e.id !== eventId) ?? prev);
+            return null;
+        } catch (err) {
+            return errorMessage(err, 'Failed to delete event.');
+        }
+    };
 
     return (
         <div className="space-y-8 max-w-6xl mx-auto">
@@ -66,7 +126,7 @@ export default function AdminEventsPage() {
                 </div>
             )}
 
-            <EventTable events={events} />
+            <EventTable events={events} onStatusChange={handleStatusChange} onEditEvent={handleEditEvent} onDeleteEvent={handleDeleteEvent} />
         </div>
     );
 }

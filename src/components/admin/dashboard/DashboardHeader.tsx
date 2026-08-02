@@ -18,22 +18,11 @@ interface DashboardHeaderProps {
 
 const AUTO_REFRESH_INTERVAL_MS = 30_000;
 
-/** Ephemeral inline confirmation for quick actions that don't yet have a backend endpoint wired. */
-function useActionPing() {
-    const [message, setMessage] = useState<string | null>(null);
-    const ping = (text: string) => {
-        setMessage(text);
-        window.setTimeout(() => setMessage(null), 2400);
-    };
-    return { message, ping };
-}
-
 function formatClock(date: Date) {
     return date.toLocaleTimeString('en-US', { hour12: false });
 }
 
 export default function DashboardHeader({ range, onRangeChange, onRefresh, isRefreshing, lastUpdatedLabel }: DashboardHeaderProps) {
-    const { message, ping } = useActionPing();
     const [prewarmOpen, setPrewarmOpen] = useState(false);
     const [syncedAt, setSyncedAt] = useState(() => new Date());
 
@@ -55,6 +44,19 @@ export default function DashboardHeader({ range, onRangeChange, onRefresh, isRef
     useEffect(() => {
         const id = window.setInterval(() => onRefreshRef.current(), AUTO_REFRESH_INTERVAL_MS);
         return () => window.clearInterval(id);
+    }, []);
+
+    // Keyboard shortcut: "r" triggers a manual refresh, ignored while typing in a field.
+    useEffect(() => {
+        const handler = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+            if (!typing && e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                onRefreshRef.current();
+            }
+        };
+        window.addEventListener('keydown', handler);
+        return () => window.removeEventListener('keydown', handler);
     }, []);
 
     return (
@@ -101,10 +103,13 @@ export default function DashboardHeader({ range, onRangeChange, onRefresh, isRef
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-                <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => ping('Event draft created — finish setup from Control Modules.')}>
+                <Link
+                    href="/admin/events/create"
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white transition hover:bg-primary-dark"
+                >
                     <PlusCircle className="h-3.5 w-3.5" />
                     Create Event
-                </Button>
+                </Link>
                 <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => setPrewarmOpen(true)}>
                     <Flame className="h-3.5 w-3.5" />
                     Pre-warm Redis Stock
@@ -119,13 +124,8 @@ export default function DashboardHeader({ range, onRangeChange, onRefresh, isRef
                 <Button variant="ghost" className="text-xs px-3 py-2 border border-line" onClick={onRefresh} isLoading={isRefreshing}>
                     {!isRefreshing && <RefreshCw className="h-3.5 w-3.5" />}
                     Manual Refresh
+                    <kbd className="ml-1 rounded border border-line bg-surface px-1 font-mono text-[9px] text-muted">R</kbd>
                 </Button>
-
-                {message && (
-                    <span className="text-[11px] font-semibold text-primary" role="status">
-                        {message}
-                    </span>
-                )}
             </div>
 
             <PrewarmModal open={prewarmOpen} onClose={() => setPrewarmOpen(false)} />

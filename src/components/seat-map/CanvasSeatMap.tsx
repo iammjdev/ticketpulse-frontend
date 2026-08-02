@@ -27,6 +27,14 @@ interface CanvasSeatMapProps {
      * to persist or drive external controls. Not required for the canvas to function. */
     onViewChange?: (view: { zoom: number; pan: PanOffset }) => void;
     stageLabel?: string;
+    /** World-space position of the stage indicator. Defaults to top-center — pass the
+     * AI-detected stage anchor when previewing a generated layout so seats visibly fan out
+     * from where the vision model actually found the stage. */
+    stageAnchor?: { x: number; y: number };
+    /** Per-zone fill color (zone_id -> hex), used for AVAILABLE seats only — HELD/SOLD/SELECTED
+     * always use the fixed status colors. Falls back to the theme's default available color
+     * when a seat's zone isn't in the map (the normal case for real, non-preview seat maps). */
+    zoneColorById?: Record<string, string>;
     height?: number;
     className?: string;
 }
@@ -82,6 +90,8 @@ export default function CanvasSeatMap({
     onHoverChange,
     onViewChange,
     stageLabel = 'Main Stage',
+    stageAnchor,
+    zoneColorById,
     height = 480,
     className,
 }: CanvasSeatMapProps) {
@@ -142,8 +152,8 @@ export default function CanvasSeatMap({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, cssHeight);
 
-        // Stage indicator, fixed near the top of world space.
-        const stage = toScreen(SEAT_MAP_WORLD_WIDTH / 2, 24);
+        // Stage indicator — defaults to fixed top-center world space, or the AI-detected anchor.
+        const stage = toScreen(stageAnchor?.x ?? SEAT_MAP_WORLD_WIDTH / 2, stageAnchor?.y ?? 24);
         const scale = baseScaleRef.current * zoomRef.current;
         const stageW = 260 * scale;
         const stageH = 30 * scale;
@@ -165,9 +175,10 @@ export default function CanvasSeatMap({
             const p = toScreen(seat.position_x, seat.position_y);
             if (p.x < -20 || p.x > width + 20 || p.y < -20 || p.y > cssHeight + 20) continue;
 
+            const zoneColor = seat.status === 'AVAILABLE' ? zoneColorById?.[seat.zone_id] : undefined;
             ctx.beginPath();
             ctx.arc(p.x, p.y, seatScreenRadius, 0, Math.PI * 2);
-            ctx.fillStyle = seatColor(seat.status, colors);
+            ctx.fillStyle = zoneColor ?? seatColor(seat.status, colors);
             ctx.fill();
 
             if (seat.status === 'SELECTED') {
@@ -184,7 +195,7 @@ export default function CanvasSeatMap({
                 ctx.fillText(String(seat.seat_number), p.x, p.y + 0.5);
             }
         }
-    }, [resolvedSeats, stageLabel, toScreen]);
+    }, [resolvedSeats, stageLabel, stageAnchor, zoneColorById, toScreen]);
 
     // Resize + DPR-aware canvas sizing.
     useEffect(() => {

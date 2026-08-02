@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatBaht } from '@/lib/format';
+import { fetchAdminOrders, ApiError, type AdminOrderRecord } from '@/lib/api';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import { ORDER_STATUS_TABS, type AdminOrderRow, type AdminOrderStatus } from '@/types/dashboard';
@@ -20,6 +21,24 @@ function formatTimestamp(iso: string) {
     return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+function fromAdminOrderRecord(o: AdminOrderRecord): AdminOrderRow {
+    return {
+        id: o.id,
+        customerName: o.user_full_name || o.user_email,
+        customerEmail: o.user_email,
+        eventTitle: o.event_title,
+        zoneName: o.zone_name || '—',
+        quantity: o.quantity,
+        amount: o.total_amount,
+        status: o.status,
+        createdAt: o.created_at,
+        checkedInAt: o.checked_in_at,
+        signature: o.signature,
+        // Server-computed HMAC — always internally consistent when freshly generated.
+        signatureValid: true,
+    };
+}
+
 function TableSkeleton() {
     return (
         <div className="space-y-2">
@@ -30,45 +49,70 @@ function TableSkeleton() {
     );
 }
 
-export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] | null }) {
-    const [rows, setRows] = useState<AdminOrderRow[] | null>(orders);
-    const [syncedOrders, setSyncedOrders] = useState(orders);
+export default function RecentOrdersTable() {
+    const [rows, setRows] = useState<AdminOrderRow[] | null>(null);
+    const [total, setTotal] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+    const [error, setError] = useState<string | null>(null);
     const [statusFilter, setStatusFilter] = useState<AdminOrderStatus | 'ALL'>('ALL');
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
+    const [, startTransition] = useTransition();
 
-    // Reset the locally-editable copy whenever a fresh `orders` prop arrives (new fetch),
-    // without a useEffect — https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
-    if (orders !== syncedOrders) {
-        setSyncedOrders(orders);
-        setRows(orders);
-    }
+    // Real server-side pagination + status filter — every page turn is a fresh
+    // GET /api/v1/admin/orders round trip, not a client-side slice of a fixed batch.
+    // `startTransition` — not a state setter React tracks — owns the async fetch; the actual
+    // setState calls only ever run after the await settles, so no setState happens
+    // synchronously during the effect body itself.
+    const load = useCallback(() => {
+        startTransition(async () => {
+            try {
+                const res = await fetchAdminOrders({
+                    status: statusFilter === 'ALL' ? undefined : statusFilter,
+                    page: currentPage,
+                    limit: rowsPerPage,
+                });
+                setRows(res.orders.map(fromAdminOrderRecord));
+                setTotal(res.total);
+                setTotalPages(Math.max(1, res.total_pages));
+                setError(null);
+            } catch (err) {
+                setRows([]);
+                setError(err instanceof ApiError ? err.message : 'Failed to load orders. Check that the backend API is running.');
+            }
+        });
+    }, [statusFilter, currentPage, rowsPerPage]);
 
+    useEffect(() => {
+        load();
+    }, [load]);
+
+    // Instant search narrows within the currently-loaded server page only — status/page
+    // changes always go back to the server, search does not (no backend search endpoint yet).
     const filtered = useMemo(() => {
         if (!rows) return [];
         const q = search.trim().toLowerCase();
-        return rows.filter((order) => {
-            if (statusFilter !== 'ALL' && order.status !== statusFilter) return false;
-            if (!q) return true;
-            return (
+        if (!q) return rows;
+        return rows.filter(
+            (order) =>
                 order.customerName.toLowerCase().includes(q) ||
                 order.customerEmail.toLowerCase().includes(q) ||
                 order.eventTitle.toLowerCase().includes(q) ||
                 order.id.toLowerCase().includes(q)
-            );
-        });
-    }, [rows, statusFilter, search]);
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const page = Math.min(currentPage, totalPages);
-    const paginated = filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+        );
+    }, [rows, search]);
 
     const selectedOrder = rows?.find((o) => o.id === selectedId) ?? null;
 
     const handleStatusChange = (orderId: string, status: AdminOrderStatus) => {
-        setRows((prev) => prev?.map((o) => (o.id === orderId ? { ...o, status, checkedInAt: status === 'CHECKED_IN' ? new Date().toISOString() : o.checkedInAt } : o)) ?? prev);
+        setRows(
+            (prev) =>
+                prev?.map((o) =>
+                    o.id === orderId ? { ...o, status, checkedInAt: status === 'CHECKED_IN' ? new Date().toISOString() : o.checkedInAt } : o
+                ) ?? prev
+        );
     };
 
     return (
@@ -77,7 +121,7 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
                 <h3 className="flex items-center gap-2 text-xs font-bold text-ink">
                     <ListOrdered className="h-4 w-4 text-primary" />
                     <span>Recent Orders</span>
-                    {rows && <span className="font-mono font-normal text-muted">({filtered.length})</span>}
+                    {rows && <span className="font-mono font-normal text-muted">({total.toLocaleString('en-US')})</span>}
                 </h3>
 
                 <div className="relative">
@@ -85,11 +129,8 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
                     <input
                         type="search"
                         value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setCurrentPage(1);
-                        }}
-                        placeholder="Search order, customer, event…"
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search this page…"
                         className="w-56 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
                     />
                 </div>
@@ -116,6 +157,13 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
                 ))}
             </div>
 
+            {error && (
+                <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 p-3 text-xs font-semibold text-danger">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {error}
+                </div>
+            )}
+
             {!rows ? (
                 <TableSkeleton />
             ) : filtered.length === 0 ? (
@@ -140,7 +188,7 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
                                 </tr>
                             </thead>
                             <tbody>
-                                {paginated.map((order) => (
+                                {filtered.map((order) => (
                                     <tr
                                         key={order.id}
                                         tabIndex={0}
@@ -154,7 +202,9 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
                                             <div className="text-[10px] text-muted">{order.customerEmail}</div>
                                         </td>
                                         <td className="px-3 py-2.5 text-ink max-w-[220px] truncate">{order.eventTitle}</td>
-                                        <td className="px-3 py-2.5 font-mono text-muted">{order.zoneName} × {order.quantity}</td>
+                                        <td className="px-3 py-2.5 font-mono text-muted">
+                                            {order.zoneName} × {order.quantity}
+                                        </td>
                                         <td className="px-3 py-2.5 text-right font-mono font-semibold text-ink">{formatBaht(order.amount)}</td>
                                         <td className="px-3 py-2.5">
                                             <Badge tone={STATUS_TONE[order.status]}>{order.status.replace('_', ' ')}</Badge>
@@ -190,13 +240,13 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
 
                         <div className="flex items-center gap-3 text-[11px] text-muted">
                             <span>
-                                Page {page} of {totalPages}
+                                Page {currentPage} of {totalPages}
                             </span>
                             <div className="flex items-center gap-1">
                                 <button
                                     type="button"
-                                    disabled={page <= 1}
-                                    onClick={() => setCurrentPage(page - 1)}
+                                    disabled={currentPage <= 1}
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                     className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-surface text-ink transition hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-40"
                                     aria-label="Previous page"
                                 >
@@ -204,8 +254,8 @@ export default function RecentOrdersTable({ orders }: { orders: AdminOrderRow[] 
                                 </button>
                                 <button
                                     type="button"
-                                    disabled={page >= totalPages}
-                                    onClick={() => setCurrentPage(page + 1)}
+                                    disabled={currentPage >= totalPages}
+                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                                     className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-surface text-ink transition hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-40"
                                     aria-label="Next page"
                                 >

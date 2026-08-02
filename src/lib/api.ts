@@ -157,7 +157,8 @@ export function verifyTicketScan(ticketId: string, signature: string) {
     });
 }
 
-export type EventStatus = 'UPCOMING' | 'PRE_WAITING' | 'LIVE' | 'ENDED';
+/** Mirrors the backend's real `event_status` enum (scripts/init.sql). */
+export type EventStatus = 'UPCOMING' | 'PRE_WAITING' | 'LIVE' | 'ENDED' | 'CANCELLED';
 
 /** List-view shape returned by GET /api/v1/events. */
 export interface EventSummary {
@@ -195,6 +196,7 @@ export interface EventDetail {
     banner_url: string;
     event_date: string;
     status: EventStatus;
+    requires_id_verification: boolean;
     venue: Venue;
     zones: Zone[];
 }
@@ -236,6 +238,40 @@ export function createAdminEvent(payload: CreateEventPayload) {
     return apiFetch<{ event: EventDetail }>('/api/v1/admin/events', {
         method: 'POST',
         body: JSON.stringify(payload),
+    });
+}
+
+export interface UpdateEventMetadataPayload {
+    venue_id: string;
+    title: string;
+    description: string;
+    banner_url: string;
+    event_date: string;
+    requires_id_verification: boolean;
+}
+
+/** Overwrites an event's editable metadata — title, description, venue, poster, date, and
+ * ID-verification requirement. Does not touch zones or status. ADMIN only. */
+export function updateAdminEvent(eventId: string, payload: UpdateEventMetadataPayload) {
+    return apiFetch<{ event: EventDetail }>(`/api/v1/admin/events/${eventId}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Transitions an event's lifecycle status in Postgres and mirrors it into Redis. ADMIN only. */
+export function transitionEventStatus(eventId: string, status: EventStatus) {
+    return apiFetch<{ event: EventDetail }>(`/api/v1/admin/events/${eventId}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+    });
+}
+
+/** Soft-deletes an event. Fails with a 409 ApiError if any PENDING/COMPLETED/CHECKED_IN order
+ * still references it. ADMIN only. */
+export function deleteAdminEvent(eventId: string) {
+    return apiFetch<{ message: string; id: string }>(`/api/v1/admin/events/${eventId}`, {
+        method: 'DELETE',
     });
 }
 
@@ -370,6 +406,44 @@ export function updateAdminUserRole(id: string, payload: UpdateAdminUserPayload)
     });
 }
 
+export interface CreateAdminUserPayload {
+    full_name: string;
+    email: string;
+    password: string;
+    role: AdminUserRole | 'STAFF_SCANNER';
+}
+
+/** Creates a new staff/admin account directly — pre-verified, no OTP flow. ADMIN only. */
+export function createAdminUser(payload: CreateAdminUserPayload) {
+    return apiFetch<{ user: AdminUserRecord }>('/api/v1/admin/users', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+export interface EditAdminUserPayload {
+    full_name: string;
+    email: string;
+    role: AdminUserRole | 'STAFF_SCANNER';
+    is_suspended: boolean;
+}
+
+/** Overwrites a user's full profile — name, email, role, and suspended state. ADMIN only. */
+export function editAdminUser(id: string, payload: EditAdminUserPayload) {
+    return apiFetch<{ user: AdminUserRecord }>(`/api/v1/admin/users/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Soft-deletes a user — order/login history is retained, the account stops being able to log
+ * in or appear in the directory. ADMIN only. */
+export function deleteAdminUser(id: string) {
+    return apiFetch<{ message: string; id: string }>(`/api/v1/admin/users/${id}`, {
+        method: 'DELETE',
+    });
+}
+
 /** Shape returned by GET /api/v1/admin/stats — gross_revenue/tickets_sold/checked_in_count are
  * aggregated from paid orders in PostgreSQL, active_queue_length/active_holds come from Redis,
  * gate_scan_velocity is a trailing-60s check-in count. */
@@ -416,20 +490,24 @@ export function fetchAdminSalesSeries(range: DashboardRangeKey) {
 }
 
 export interface AdminZoneBreakdownRecord {
+    /** Only populated when scoped to a single event via fetchAdminZoneBreakdown(eventId). */
+    id?: string;
     name: string;
     sold: number;
     capacity: number;
     revenue: number;
 }
 
-/** Fetches sold/capacity/revenue aggregated per zone name across every event. ADMIN only. */
-export function fetchAdminZoneBreakdown() {
-    return apiFetch<{ zones: AdminZoneBreakdownRecord[] }>('/api/v1/admin/dashboard/zone-breakdown');
+/** Fetches sold/capacity/revenue per zone. Pass eventId to scope to one event's own zones
+ * (with real zone ids); omit to aggregate by zone_name across every event. ADMIN only. */
+export function fetchAdminZoneBreakdown(eventId?: string) {
+    const qs = eventId ? `?event_id=${encodeURIComponent(eventId)}` : '';
+    return apiFetch<{ zones: AdminZoneBreakdownRecord[] }>(`/api/v1/admin/dashboard/zone-breakdown${qs}`);
 }
 
 /** Shape returned by GET /api/v1/admin/dashboard/health — live Redis/Kafka/Postgres metrics. */
 export interface AdminSystemHealth {
-    redis: { status: 'healthy' | 'degraded'; active_holds: number };
+    redis: { status: 'healthy' | 'degraded'; active_holds: number; memory_used_bytes: number };
     kafka: { status: 'healthy' | 'degraded'; consumer_lag: number; topic: string; consumer_group: string };
     postgres: {
         status: 'healthy' | 'degraded';
@@ -659,19 +737,57 @@ export function createAdminSeats(eventId: string, seats: AdminSeatInput[]) {
     });
 }
 
-export interface GenerateSeatsWithAIResponse {
+export interface AISeatRow {
+    row_label: string;
+    seat_count: number;
+    start_x: number;
+    start_y: number;
+}
+
+export interface AISeatZone {
+    zone_name: string;
+    price: number;
+    color_hex: string;
+    seat_type: 'SEATED' | 'STANDING';
+    rows: AISeatRow[];
+}
+
+export interface AISeatStage {
+    x: number;
+    y: number;
+}
+
+/** Vision-inferred layout, already scaled into the 1000x620 world-space canvas
+ * CanvasSeatMap renders — nothing here is persisted yet. */
+export interface AISeatLayoutPreview {
+    stage: AISeatStage;
+    zones: AISeatZone[];
+}
+
+/** Uploads a poster/seat-map image and asks the backend's AI vision synthesizer to infer a
+ * stage anchor, legend colors, and zones/rows from it. Preview-only — nothing is written to
+ * Postgres. Pair with confirmAISeatLayout once the admin has reviewed/edited the result.
+ * ADMIN only. */
+export function previewAISeatLayout(eventId: string, file: File) {
+    const formData = new FormData();
+    formData.append('poster_image', file);
+    return apiFetch<AISeatLayoutPreview>(`/api/v1/admin/events/${eventId}/seats/ai-preview`, {
+        method: 'POST',
+        body: formData,
+    });
+}
+
+export interface ConfirmAISeatLayoutResponse {
     seats: Seat[];
     zones: Zone[];
 }
 
-/** Uploads a poster/seat-map image and asks the backend's AI vision synthesizer to infer
- * zones, rows, and seats from it. The inferred zones and seats are persisted immediately —
- * this is not a dry-run preview. ADMIN only. */
-export function generateSeatsWithAI(eventId: string, file: File) {
-    const formData = new FormData();
-    formData.append('poster_image', file);
-    return apiFetch<GenerateSeatsWithAIResponse>(`/api/v1/admin/events/${eventId}/seats/ai-generate`, {
+/** Persists a (possibly hand-edited) AI-inferred layout: upserts zones, pre-warms their Redis
+ * stock, and bulk-creates seats. The only step in the AI seat-map flow that writes to
+ * Postgres. ADMIN only. */
+export function confirmAISeatLayout(eventId: string, zones: AISeatZone[]) {
+    return apiFetch<ConfirmAISeatLayoutResponse>(`/api/v1/admin/events/${eventId}/seats/ai-confirm`, {
         method: 'POST',
-        body: formData,
+        body: JSON.stringify({ zones }),
     });
 }

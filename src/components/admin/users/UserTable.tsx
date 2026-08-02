@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Search, Users, ShieldCheck, ShieldOff, History, CheckCircle2, XCircle } from 'lucide-react';
+import { Search, Users, ShieldCheck, ShieldOff, History, CheckCircle2, XCircle, UserPlus, Pencil, Trash2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { Dictionary } from '@/lib/i18n/dictionary';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { ADMIN_USER_ROLES } from '@/types/adminUsers';
 import type { AdminUserRole, AdminUserRow } from '@/types/adminUsers';
@@ -85,17 +86,237 @@ function AuditLogDrawer({ user, onClose }: { user: AdminUserRow | null; onClose:
     );
 }
 
+interface CreateUserInput {
+    fullName: string;
+    email: string;
+    password: string;
+    role: AdminUserRole;
+}
+
+function CreateUserModal({
+    open,
+    onClose,
+    onSubmit,
+}: {
+    open: boolean;
+    onClose: () => void;
+    onSubmit: (input: CreateUserInput) => Promise<string | null>;
+}) {
+    const { t } = useDictionary();
+    const [fullName, setFullName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [role, setRole] = useState<AdminUserRole>('USER');
+    const [error, setError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    const handleClose = () => {
+        if (submitting) return;
+        setFullName('');
+        setEmail('');
+        setPassword('');
+        setRole('USER');
+        setError(null);
+        onClose();
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setError(null);
+        const failure = await onSubmit({ fullName, email, password, role });
+        setSubmitting(false);
+        if (failure) {
+            setError(failure);
+            return;
+        }
+        handleClose();
+    };
+
+    return (
+        <Modal open={open} onClose={handleClose} labelledBy="create-user-title" title="Create User" description="Pre-verified staff/admin account — no OTP flow." icon={<UserPlus className="h-5 w-5" />}>
+            <form onSubmit={handleSubmit} className="space-y-3">
+                {error && (
+                    <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs px-3 py-2">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{error}</span>
+                    </div>
+                )}
+                <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-ink">Full name</span>
+                    <input
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                </label>
+                <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-ink">Email</span>
+                    <input
+                        required
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                </label>
+                <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-ink">Password</span>
+                    <input
+                        required
+                        type="password"
+                        minLength={8}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="At least 8 characters"
+                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                </label>
+                <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-ink">Role</span>
+                    <select
+                        value={role}
+                        onChange={(e) => setRole(e.target.value as AdminUserRole)}
+                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    >
+                        {ADMIN_USER_ROLES.map((r) => (
+                            <option key={r} value={r}>
+                                {t.admin.users[ROLE_LABEL_KEY[r]]}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <Button type="submit" className="w-full" isLoading={submitting}>
+                    Create User
+                </Button>
+            </form>
+        </Modal>
+    );
+}
+
+interface EditUserInput {
+    fullName: string;
+    email: string;
+    role: AdminUserRole;
+    isSuspended: boolean;
+}
+
+function EditUserDrawer({
+    user,
+    onClose,
+    onSubmit,
+}: {
+    user: AdminUserRow | null;
+    onClose: () => void;
+    onSubmit: (userId: string, input: EditUserInput) => Promise<string | null>;
+}) {
+    const { t } = useDictionary();
+    const [fullName, setFullName] = useState('');
+    const [email, setEmail] = useState('');
+    const [role, setRole] = useState<AdminUserRole>('USER');
+    const [isSuspended, setIsSuspended] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [syncedUser, setSyncedUser] = useState(user);
+
+    // Sync local form state whenever a different user is opened for editing.
+    if (user !== syncedUser) {
+        setSyncedUser(user);
+        setFullName(user?.fullName ?? '');
+        setEmail(user?.email ?? '');
+        setRole(user?.role ?? 'USER');
+        setIsSuspended(user?.status === 'SUSPENDED');
+        setError(null);
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!user) return;
+        setSubmitting(true);
+        setError(null);
+        const failure = await onSubmit(user.id, { fullName, email, role, isSuspended });
+        setSubmitting(false);
+        if (failure) {
+            setError(failure);
+            return;
+        }
+        onClose();
+    };
+
+    return (
+        <Modal open={!!user} onClose={onClose} variant="drawer" labelledBy="edit-user-title" title={user ? `Edit — ${user.fullName}` : ''}>
+            {user && (
+                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-3">
+                    {error && (
+                        <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs px-3 py-2">
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                            <span>{error}</span>
+                        </div>
+                    )}
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Full name</span>
+                        <input
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                    </label>
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Email</span>
+                        <input
+                            required
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                    </label>
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Role</span>
+                        <select
+                            value={role}
+                            onChange={(e) => setRole(e.target.value as AdminUserRole)}
+                            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        >
+                            {ADMIN_USER_ROLES.map((r) => (
+                                <option key={r} value={r}>
+                                    {t.admin.users[ROLE_LABEL_KEY[r]]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="flex items-center gap-2 pt-1">
+                        <input type="checkbox" checked={isSuspended} onChange={(e) => setIsSuspended(e.target.checked)} className="h-4 w-4 rounded border-line accent-danger" />
+                        <span className="text-xs font-semibold text-ink">Account suspended</span>
+                    </label>
+                    <Button type="submit" className="w-full" isLoading={submitting}>
+                        Save Changes
+                    </Button>
+                </form>
+            )}
+        </Modal>
+    );
+}
+
 interface UserTableProps {
     users: AdminUserRow[] | null;
     onRoleChange: (userId: string, role: AdminUserRole) => void;
     onStatusToggle: (userId: string) => void;
+    onCreateUser: (input: CreateUserInput) => Promise<string | null>;
+    onEditUser: (userId: string, input: EditUserInput) => Promise<string | null>;
+    onDeleteUser: (userId: string) => Promise<string | null>;
 }
 
-export default function UserTable({ users, onRoleChange, onStatusToggle }: UserTableProps) {
+export default function UserTable({ users, onRoleChange, onStatusToggle, onCreateUser, onEditUser, onDeleteUser }: UserTableProps) {
     const { t } = useDictionary();
     const [roleFilter, setRoleFilter] = useState<AdminUserRole | 'ALL'>('ALL');
     const [search, setSearch] = useState('');
     const [auditUser, setAuditUser] = useState<AdminUserRow | null>(null);
+    const [editingUser, setEditingUser] = useState<AdminUserRow | null>(null);
+    const [createOpen, setCreateOpen] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     const filtered = useMemo(() => {
         if (!users) return [];
@@ -107,6 +328,15 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
         });
     }, [users, roleFilter, search]);
 
+    const handleDelete = async (user: AdminUserRow) => {
+        if (!window.confirm(`Delete ${user.fullName}? Their order and login history is kept, but they will no longer be able to log in.`)) {
+            return;
+        }
+        setDeleteError(null);
+        const failure = await onDeleteUser(user.id);
+        if (failure) setDeleteError(failure);
+    };
+
     return (
         <div className="rounded-3xl border border-line bg-surface-alt p-6 shadow-2xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -115,15 +345,21 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
                     <span>All Users</span>
                     {users && <span className="font-mono font-normal text-muted">({filtered.length})</span>}
                 </h3>
-                <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-                    <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={`${t.admin.common.search}…`}
-                        className="w-56 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    />
+                <div className="flex items-center gap-2">
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={`${t.admin.common.search}…`}
+                            className="w-56 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+                        />
+                    </div>
+                    <Button className="text-xs px-3 py-1.5" onClick={() => setCreateOpen(true)}>
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Create User
+                    </Button>
                 </div>
             </div>
 
@@ -144,6 +380,13 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
                     </button>
                 ))}
             </div>
+
+            {deleteError && (
+                <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs px-3 py-2">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{deleteError}</span>
+                </div>
+            )}
 
             {!users ? (
                 <div className="space-y-2">
@@ -198,7 +441,11 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
                                     <td className="px-3 py-2.5">
                                         <button
                                             type="button"
-                                            onClick={() => onStatusToggle(user.id)}
+                                            onClick={() => {
+                                                if (window.confirm(`${user.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'} ${user.fullName}?`)) {
+                                                    onStatusToggle(user.id);
+                                                }
+                                            }}
                                             className={cn(
                                                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide border transition',
                                                 user.status === 'ACTIVE'
@@ -211,7 +458,7 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
                                         </button>
                                     </td>
                                     <td className="px-3 py-2.5 font-mono text-muted whitespace-nowrap">{formatDate(user.lastLoginAt)}</td>
-                                    <td className="px-3 py-2.5 text-right">
+                                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                         <button
                                             type="button"
                                             onClick={() => setAuditUser(user)}
@@ -220,6 +467,24 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
                                             title={t.admin.users.auditLog}
                                         >
                                             <History className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingUser(user)}
+                                            className="p-2 rounded-lg text-muted hover:text-primary hover:bg-primary/10 transition"
+                                            aria-label={`Edit ${user.fullName}`}
+                                            title="Edit user"
+                                        >
+                                            <Pencil className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDelete(user)}
+                                            className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition"
+                                            aria-label={`Delete ${user.fullName}`}
+                                            title="Delete user"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
                                         </button>
                                     </td>
                                 </tr>
@@ -230,6 +495,8 @@ export default function UserTable({ users, onRoleChange, onStatusToggle }: UserT
             )}
 
             <AuditLogDrawer user={auditUser} onClose={() => setAuditUser(null)} />
+            <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} onSubmit={onCreateUser} />
+            <EditUserDrawer user={editingUser} onClose={() => setEditingUser(null)} onSubmit={onEditUser} />
         </div>
     );
 }

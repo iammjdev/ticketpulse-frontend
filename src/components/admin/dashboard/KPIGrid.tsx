@@ -5,7 +5,8 @@ import { Wallet, Ticket, Zap, DoorOpen, ArrowUpRight, ArrowDownRight } from 'luc
 import { cn } from '@/lib/utils';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { Dictionary } from '@/lib/i18n/dictionary';
-import type { KPICardData } from '@/types/dashboard';
+import { ZONE_COLORS } from '@/lib/admin/zoneColors';
+import type { KPICardData, SalesPoint, ZoneBreakdown } from '@/types/dashboard';
 
 const ICON: Record<KPICardData['id'], React.ElementType> = {
     revenue: Wallet,
@@ -38,7 +39,49 @@ const KPI_LABEL_KEY: Record<KPICardData['id'], keyof Dictionary['admin']['kpi']>
     scanVelocity: 'scanVelocity',
 };
 
-function KPICard({ kpi }: { kpi: KPICardData }) {
+/** Compact bar-chart sparkline built from real trailing sales points — no interpolation, no
+ * synthetic data, just the last N buckets already fetched for the main trend chart. */
+function RevenueSparkline({ sales }: { sales: SalesPoint[] }) {
+    const points = sales.slice(-12);
+    const max = Math.max(...points.map((p) => p.revenue), 1);
+    return (
+        <div className="flex h-6 items-end gap-0.5" role="img" aria-label="Recent revenue trend">
+            {points.map((p, i) => (
+                <div
+                    key={i}
+                    className="flex-1 rounded-[1px] bg-success/60 transition-all group-hover:bg-success"
+                    style={{ height: `${Math.max(8, (p.revenue / max) * 100)}%` }}
+                    title={`${p.label}: ${p.revenue.toLocaleString('en-US')}`}
+                />
+            ))}
+        </div>
+    );
+}
+
+/** Compact stacked-bar zone preview using the same colors as the full Zone Occupancy widget,
+ * so a zone's color reads consistently everywhere on the page. */
+function ZoneDistributionPreview({ zones }: { zones: ZoneBreakdown[] }) {
+    const total = zones.reduce((sum, z) => sum + z.sold, 0);
+    if (total === 0) {
+        return <div className="h-1.5 w-full rounded-full bg-surface" />;
+    }
+    return (
+        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface" role="img" aria-label="Tickets sold by zone">
+            {zones.map((z, i) =>
+                z.sold > 0 ? (
+                    <div
+                        key={z.id}
+                        className={cn('h-full', i > 0 && 'ml-px')}
+                        style={{ width: `${(z.sold / total) * 100}%`, backgroundColor: ZONE_COLORS[i % ZONE_COLORS.length] }}
+                        title={`${z.name}: ${z.sold.toLocaleString('en-US')} sold`}
+                    />
+                ) : null
+            )}
+        </div>
+    );
+}
+
+function KPICard({ kpi, sales, zones }: { kpi: KPICardData; sales: SalesPoint[]; zones: ZoneBreakdown[] }) {
     const { t } = useDictionary();
     const Icon = ICON[kpi.id];
     const delta = kpi.delta;
@@ -63,8 +106,10 @@ function KPICard({ kpi }: { kpi: KPICardData }) {
                 </span>
             )}
 
+            {kpi.id === 'revenue' && sales.length > 1 && <RevenueSparkline sales={sales} />}
+
             {kpi.progress && (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
                         <div
                             className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
@@ -74,6 +119,7 @@ function KPICard({ kpi }: { kpi: KPICardData }) {
                     <span className="text-[10px] font-mono text-muted">
                         {Math.round((kpi.progress.current / kpi.progress.total) * 100)}% of capacity sold
                     </span>
+                    {kpi.id === 'tickets' && zones.length > 0 && <ZoneDistributionPreview zones={zones} />}
                 </div>
             )}
 
@@ -82,10 +128,18 @@ function KPICard({ kpi }: { kpi: KPICardData }) {
     );
 }
 
-export default function KPIGrid({ kpis }: { kpis: KPICardData[] | null }) {
+interface KPIGridProps {
+    kpis: KPICardData[] | null;
+    sales?: SalesPoint[];
+    zones?: ZoneBreakdown[];
+}
+
+export default function KPIGrid({ kpis, sales = [], zones = [] }: KPIGridProps) {
     return (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {kpis ? kpis.map((kpi) => <KPICard key={kpi.id} kpi={kpi} />) : Array.from({ length: 4 }).map((_, i) => <KPISkeletonCard key={i} />)}
+            {kpis
+                ? kpis.map((kpi) => <KPICard key={kpi.id} kpi={kpi} sales={sales} zones={zones} />)
+                : Array.from({ length: 4 }).map((_, i) => <KPISkeletonCard key={i} />)}
         </div>
     );
 }

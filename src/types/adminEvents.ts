@@ -5,6 +5,7 @@ export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
     PRE_WAITING: 'Pre-Waiting',
     LIVE: 'Live',
     ENDED: 'Ended',
+    CANCELLED: 'Cancelled',
 };
 
 export const EVENT_STATUS_TABS: { key: EventStatus | 'ALL'; label: string }[] = [
