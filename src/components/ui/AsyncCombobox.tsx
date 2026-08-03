@@ -35,7 +35,6 @@ interface AsyncComboboxProps {
 const DEBOUNCE_MS = 300;
 
 export default function AsyncCombobox({
-    value,
     onChange,
     fetchOptions,
     selectedOption = null,
@@ -53,12 +52,8 @@ export default function AsyncCombobox({
     const [hasMore, setHasMore] = useState(false);
     const [loading, setLoading] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
-    const [current, setCurrent] = useState<AsyncComboboxOption | null>(selectedOption);
+    const current = selectedOption;
     const abortRef = useRef<AbortController | null>(null);
-
-    useEffect(() => {
-        setCurrent(selectedOption);
-    }, [selectedOption]);
 
     // Debounced search: re-fetch page 1 whenever the popover is open and the query changes.
     useEffect(() => {
@@ -101,7 +96,6 @@ export default function AsyncCombobox({
     };
 
     const handleSelect = (option: AsyncComboboxOption) => {
-        setCurrent(option);
         onChange(option.id, option);
         setOpen(false);
     };

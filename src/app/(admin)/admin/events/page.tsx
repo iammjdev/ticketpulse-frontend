@@ -24,8 +24,8 @@ function fromAdminEventSummary(e: AdminEventSummary): AdminEventRow {
         title: e.title,
         description: '',
         bannerUrl: e.banner_url,
-        category: '',
-        venue: { id: '', name: e.venue_name, location: e.venue_location, capacity: 0 },
+        category: e.category,
+        venue: { id: '', name: e.venue_name, location: e.venue_location, capacity: 0, city: '', map_url: '' },
         eventDate: e.event_date,
         status: e.status,
         zones: [],
@@ -86,6 +86,7 @@ export default function AdminEventsPage() {
         try {
             await updateAdminEvent(eventId, {
                 venue_id: input.venueId,
+                category_id: input.categoryId,
                 title: input.title,
                 description: input.description,
                 banner_url: input.bannerUrl,

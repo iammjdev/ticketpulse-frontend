@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, CalendarRange, Eye, Settings2, Zap, Inbox, Check, X, Pencil, Trash2, AlertCircle, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { warmupTicketStock, fetchEventById, fetchAdminVenues, ApiError, type Venue } from '@/lib/api';
+import { warmupTicketStock, fetchEventById, fetchAdminCategories, fetchAdminVenues, ApiError } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
 import type { Dictionary } from '@/lib/i18n/dictionary';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
@@ -19,6 +19,9 @@ import { EMPTY_RICH_CONTENT, draftFromParsed, parseRichContent, serializeRichCon
 import { toast } from '@/store/useToastStore';
 import type { AdminEventRow } from '@/types/adminEvents';
 import type { EventStatus } from '@/lib/api';
+import AsyncCombobox, { type AsyncComboboxOption } from '@/components/ui/AsyncCombobox';
+import QuickCreateCategoryModal from '@/components/admin/catalog/QuickCreateCategoryModal';
+import QuickCreateVenueModal from '@/components/admin/catalog/QuickCreateVenueModal';
 
 const STATUS_TONE: Record<EventStatus, BadgeTone> = {
     UPCOMING: 'primary',
@@ -92,7 +95,7 @@ function EventDetailDrawer({ event, onClose }: { event: AdminEventRow | null; on
                     <EventBanner src={event.bannerUrl} className="w-full h-36 object-cover rounded-xl border border-line" />
                     <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={STATUS_TONE[event.status]}>{statusLabel(t, event.status)}</Badge>
-                        {event.category && <Badge tone="neutral">{event.category}</Badge>}
+                        {event.category && <Badge tone="neutral">{event.category.name}</Badge>}
                     </div>
                     {event.description && <p className="text-muted leading-relaxed">{event.description}</p>}
                     <div className="grid grid-cols-2 gap-3">
@@ -141,6 +144,7 @@ function EventDetailDrawer({ event, onClose }: { event: AdminEventRow | null; on
 
 export interface EditEventInput {
     venueId: string;
+    categoryId: string;
     title: string;
     description: string;
     bannerUrl: string;
@@ -158,8 +162,32 @@ function EditEventModal({
     onClose: () => void;
     onSubmit: (eventId: string, input: EditEventInput) => Promise<string | null>;
 }) {
-    const [venues, setVenues] = useState<Venue[]>([]);
     const [venueId, setVenueId] = useState('');
+    const [venueOption, setVenueOption] = useState<AsyncComboboxOption | null>(null);
+    const [venueQuickCreateOpen, setVenueQuickCreateOpen] = useState(false);
+    const [venueQuickCreateQuery, setVenueQuickCreateQuery] = useState('');
+
+    const [categoryId, setCategoryId] = useState('');
+    const [categoryOption, setCategoryOption] = useState<AsyncComboboxOption | null>(null);
+    const [categoryQuickCreateOpen, setCategoryQuickCreateOpen] = useState(false);
+    const [categoryQuickCreateQuery, setCategoryQuickCreateQuery] = useState('');
+
+    const fetchVenueOptions = async (query: string, page: number) => {
+        const res = await fetchAdminVenues({ search: query, page, limit: 20 });
+        return {
+            options: res.venues.map((v) => ({ id: v.id, label: v.name, sublabel: v.city || v.location })),
+            hasMore: page < res.total_pages,
+        };
+    };
+
+    const fetchCategoryOptions = async (query: string, page: number) => {
+        const res = await fetchAdminCategories({ search: query, page, limit: 20 });
+        return {
+            options: res.categories.map((c) => ({ id: c.id, label: c.name })),
+            hasMore: page < res.total_pages,
+        };
+    };
+
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [bannerUrl, setBannerUrl] = useState('');
@@ -179,10 +207,12 @@ function EditEventModal({
             setRichContentOpen(false);
             setError(null);
             try {
-                const [venuesRes, detailRes] = await Promise.all([fetchAdminVenues(), fetchEventById(event.id)]);
+                const detailRes = await fetchEventById(event.id);
                 if (cancelled) return;
-                setVenues(venuesRes.venues);
                 setVenueId(detailRes.event.venue.id);
+                setVenueOption({ id: detailRes.event.venue.id, label: detailRes.event.venue.name, sublabel: detailRes.event.venue.city || detailRes.event.venue.location });
+                setCategoryId(detailRes.event.category?.id ?? '');
+                setCategoryOption(detailRes.event.category ? { id: detailRes.event.category.id, label: detailRes.event.category.name } : null);
                 setTitle(detailRes.event.title);
                 setDescription(detailRes.event.description);
                 setBannerUrl(detailRes.event.banner_url);
@@ -207,6 +237,7 @@ function EditEventModal({
         setError(null);
         const failure = await onSubmit(event.id, {
             venueId,
+            categoryId,
             title,
             description,
             bannerUrl,
@@ -263,25 +294,28 @@ function EditEventModal({
                         showLivePreview
                         previewContext={{
                             title: title || undefined,
-                            venueName: venues.find((v) => v.id === venueId)?.name,
+                            venueName: venueOption?.label,
                             dateLabel: eventDate ? formatDate(new Date(eventDate).toISOString()) : undefined,
                         }}
                     />
                     <div className="grid grid-cols-2 gap-3">
                         <label className="block space-y-1">
                             <span className="text-xs font-semibold text-ink">Venue</span>
-                            <select
-                                required
-                                value={venueId}
-                                onChange={(e) => setVenueId(e.target.value)}
-                                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
-                            >
-                                {venues.map((v) => (
-                                    <option key={v.id} value={v.id}>
-                                        {v.name}
-                                    </option>
-                                ))}
-                            </select>
+                            <AsyncCombobox
+                                value={venueId || null}
+                                onChange={(id, option) => {
+                                    setVenueId(id ?? '');
+                                    setVenueOption(option);
+                                }}
+                                selectedOption={venueOption}
+                                fetchOptions={fetchVenueOptions}
+                                placeholder="Search venues…"
+                                quickCreateLabel="Create new venue"
+                                onQuickCreate={(query) => {
+                                    setVenueQuickCreateQuery(query);
+                                    setVenueQuickCreateOpen(true);
+                                }}
+                            />
                         </label>
                         <label className="block space-y-1">
                             <span className="text-xs font-semibold text-ink">Event date</span>
@@ -294,6 +328,24 @@ function EditEventModal({
                             />
                         </label>
                     </div>
+                    <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Category</span>
+                        <AsyncCombobox
+                            value={categoryId || null}
+                            onChange={(id, option) => {
+                                setCategoryId(id ?? '');
+                                setCategoryOption(option);
+                            }}
+                            selectedOption={categoryOption}
+                            fetchOptions={fetchCategoryOptions}
+                            placeholder="Search categories…"
+                            quickCreateLabel="Create new category"
+                            onQuickCreate={(query) => {
+                                setCategoryQuickCreateQuery(query);
+                                setCategoryQuickCreateOpen(true);
+                            }}
+                        />
+                    </label>
                     <label className="flex items-center gap-2 pt-1">
                         <input
                             type="checkbox"
@@ -323,6 +375,24 @@ function EditEventModal({
                     </Button>
                 </form>
             )}
+            <QuickCreateCategoryModal
+                open={categoryQuickCreateOpen}
+                initialName={categoryQuickCreateQuery}
+                onClose={() => setCategoryQuickCreateOpen(false)}
+                onCreated={(option) => {
+                    setCategoryId(option.id);
+                    setCategoryOption(option);
+                }}
+            />
+            <QuickCreateVenueModal
+                open={venueQuickCreateOpen}
+                initialName={venueQuickCreateQuery}
+                onClose={() => setVenueQuickCreateOpen(false)}
+                onCreated={(option) => {
+                    setVenueId(option.id);
+                    setVenueOption(option);
+                }}
+            />
         </Modal>
     );
 }
@@ -502,7 +572,7 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
                                                 <EventBanner src={event.bannerUrl} className="h-9 w-14 rounded-lg object-cover border border-line shrink-0" />
                                                 <div className="min-w-0">
                                                     <div className="font-semibold text-ink truncate max-w-[220px]">{event.title}</div>
-                                                    <div className="text-[10px] text-muted">{event.category}</div>
+                                                    {event.category && <div className="text-[10px] text-muted">{event.category.name}</div>}
                                                 </div>
                                             </div>
                                         </td>

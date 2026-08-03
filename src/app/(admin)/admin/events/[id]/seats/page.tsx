@@ -27,7 +27,7 @@ function fromEventDetail(detail: EventDetail): AdminEventRow {
         title: detail.title,
         description: detail.description,
         bannerUrl: detail.banner_url,
-        category: 'Concert',
+        category: detail.category,
         venue: detail.venue,
         eventDate: detail.event_date,
         status: detail.status,
