@@ -106,6 +106,9 @@ export interface Dictionary {
         joinQueue: string;
         zonePricingBreakdown: string;
         priceTiersLabel: string;
+        overviewTab: string;
+        lineupTab: string;
+        faqTab: string;
     };
     queue: {
         waitingRoomTitle: string;
@@ -341,11 +344,14 @@ const en: Dictionary = {
     },
     eventDetail: {
         ticketTiers: 'Ticket Tiers & Pricing',
-        regulations: 'Entry Regulations & Policy',
+        regulations: 'Terms & Rules',
         gateMap: 'Venue Gate Map',
         joinQueue: 'Join Virtual Waiting Room Queue',
         zonePricingBreakdown: 'Zone Pricing Breakdown',
         priceTiersLabel: 'Price Tiers',
+        overviewTab: 'Overview',
+        lineupTab: 'Lineup',
+        faqTab: 'FAQ',
     },
     queue: {
         waitingRoomTitle: 'Virtual Waiting Room',
@@ -581,11 +587,14 @@ const th: Dictionary = {
     },
     eventDetail: {
         ticketTiers: 'ระดับบัตรและราคา',
-        regulations: 'กฎระเบียบการเข้างาน',
+        regulations: 'ข้อกำหนดและกฎ',
         gateMap: 'ผังประตูเข้างาน',
         joinQueue: 'เข้าร่วมห้องรอเสมือนจริง',
         zonePricingBreakdown: 'รายละเอียดราคาตามโซน',
         priceTiersLabel: 'ระดับราคา',
+        overviewTab: 'ภาพรวม',
+        lineupTab: 'ไลน์อัพ',
+        faqTab: 'คำถามที่พบบ่อย',
     },
     queue: {
         waitingRoomTitle: 'ห้องรอเสมือนจริง',
