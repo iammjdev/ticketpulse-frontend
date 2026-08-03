@@ -2,15 +2,18 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronLeft, ChevronRight, MapPin, Plus, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { createAdminEvent, fetchAdminVenues, ApiError, type CreateEventPayload, type EventStatus, type Venue } from '@/lib/api';
-import { EVENT_CATEGORIES, type EventCategory, type EventZoneDraft } from '@/types/adminEvents';
+import { createAdminEvent, fetchAdminCategories, fetchAdminVenues, ApiError, type CreateEventPayload, type EventStatus } from '@/lib/api';
+import { type EventZoneDraft } from '@/types/adminEvents';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
 import RichContentEditor from '@/components/admin/events/RichContentEditor';
 import { EMPTY_RICH_CONTENT, serializeRichContent, type RichContentDraft } from '@/lib/richContent';
+import AsyncCombobox, { type AsyncComboboxOption } from '@/components/ui/AsyncCombobox';
+import QuickCreateCategoryModal from '@/components/admin/catalog/QuickCreateCategoryModal';
+import QuickCreateVenueModal from '@/components/admin/catalog/QuickCreateVenueModal';
 
 const STEPS = [
     { id: 1, label: 'Details' },
@@ -37,27 +40,37 @@ export default function CreateEventWizard() {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [createdEventId, setCreatedEventId] = useState<string | null>(null);
-    const [venues, setVenues] = useState<Venue[]>([]);
-    const [venuesError, setVenuesError] = useState<string | null>(null);
-
-    useEffect(() => {
-        (async () => {
-            try {
-                const res = await fetchAdminVenues();
-                setVenues(res.venues);
-                setVenuesError(null);
-            } catch {
-                setVenuesError('Failed to load venues. Check that the backend API is running.');
-            }
-        })();
-    }, []);
 
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [bannerUrl, setBannerUrl] = useState('');
-    const [category, setCategory] = useState<EventCategory>(EVENT_CATEGORIES[0]);
 
     const [venueId, setVenueId] = useState<string | null>(null);
+    const [venueOption, setVenueOption] = useState<AsyncComboboxOption | null>(null);
+    const [venueQuickCreateOpen, setVenueQuickCreateOpen] = useState(false);
+    const [venueQuickCreateQuery, setVenueQuickCreateQuery] = useState('');
+
+    const [categoryId, setCategoryId] = useState<string | null>(null);
+    const [categoryOption, setCategoryOption] = useState<AsyncComboboxOption | null>(null);
+    const [categoryQuickCreateOpen, setCategoryQuickCreateOpen] = useState(false);
+    const [categoryQuickCreateQuery, setCategoryQuickCreateQuery] = useState('');
+
+    const fetchVenueOptions = async (query: string, page: number) => {
+        const res = await fetchAdminVenues({ search: query, page, limit: 20 });
+        return {
+            options: res.venues.map((v) => ({ id: v.id, label: v.name, sublabel: v.city || v.location })),
+            hasMore: page < res.total_pages,
+        };
+    };
+
+    const fetchCategoryOptions = async (query: string, page: number) => {
+        const res = await fetchAdminCategories({ search: query, page, limit: 20 });
+        return {
+            options: res.categories.map((c) => ({ id: c.id, label: c.name })),
+            hasMore: page < res.total_pages,
+        };
+    };
+
     const [eventDate, setEventDate] = useState('');
     const [status, setStatus] = useState<EventStatus>('UPCOMING');
 
@@ -89,6 +102,7 @@ export default function CreateEventWizard() {
         try {
             const payload: CreateEventPayload = {
                 venue_id: venueId,
+                category_id: categoryId ?? '',
                 title: title.trim(),
                 description: description.trim(),
                 banner_url: bannerUrl.trim(),
@@ -182,19 +196,27 @@ export default function CreateEventWizard() {
                             showLivePreview
                             previewContext={{
                                 title: title || undefined,
-                                category,
+                                category: categoryOption?.label,
                                 price: Number(zones[0]?.price) || undefined,
                             }}
                         />
                         <div>
                             <label className={labelClass}>Category</label>
-                            <select value={category} onChange={(e) => setCategory(e.target.value as EventCategory)} className={selectClass}>
-                                {EVENT_CATEGORIES.map((c) => (
-                                    <option key={c} value={c}>
-                                        {c}
-                                    </option>
-                                ))}
-                            </select>
+                            <AsyncCombobox
+                                value={categoryId}
+                                onChange={(id, option) => {
+                                    setCategoryId(id);
+                                    setCategoryOption(option);
+                                }}
+                                selectedOption={categoryOption}
+                                fetchOptions={fetchCategoryOptions}
+                                placeholder="Search categories…"
+                                quickCreateLabel="Create new category"
+                                onQuickCreate={(query) => {
+                                    setCategoryQuickCreateQuery(query);
+                                    setCategoryQuickCreateOpen(true);
+                                }}
+                            />
                         </div>
                     </div>
                 )}
@@ -203,35 +225,21 @@ export default function CreateEventWizard() {
                     <div className="space-y-5">
                         <div>
                             <label className={labelClass}>Venue</label>
-                            {venuesError && (
-                                <div role="alert" className="mb-3 p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs font-semibold">
-                                    {venuesError}
-                                </div>
-                            )}
-                            <div className="grid sm:grid-cols-2 gap-3">
-                                {venues.map((venue) => (
-                                    <button
-                                        key={venue.id}
-                                        type="button"
-                                        onClick={() => setVenueId(venue.id)}
-                                        className={cn(
-                                            'text-left rounded-xl border p-4 transition',
-                                            venueId === venue.id ? 'border-primary bg-primary/10' : 'border-line bg-surface hover:bg-surface-alt'
-                                        )}
-                                    >
-                                        <div className="flex items-start gap-2">
-                                            <MapPin className={cn('w-4 h-4 mt-0.5 shrink-0', venueId === venue.id ? 'text-primary' : 'text-muted')} />
-                                            <div>
-                                                <div className="text-xs font-bold text-ink">{venue.name}</div>
-                                                <div className="text-[10px] text-muted">{venue.location}</div>
-                                                <div className="text-[10px] font-mono text-muted mt-1">
-                                                    Capacity: {venue.capacity.toLocaleString('en-US')}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
+                            <AsyncCombobox
+                                value={venueId}
+                                onChange={(id, option) => {
+                                    setVenueId(id);
+                                    setVenueOption(option);
+                                }}
+                                selectedOption={venueOption}
+                                fetchOptions={fetchVenueOptions}
+                                placeholder="Search venues…"
+                                quickCreateLabel="Create new venue"
+                                onQuickCreate={(query) => {
+                                    setVenueQuickCreateQuery(query);
+                                    setVenueQuickCreateOpen(true);
+                                }}
+                            />
                         </div>
                         <div className="grid sm:grid-cols-2 gap-4">
                             <div>
@@ -358,6 +366,25 @@ export default function CreateEventWizard() {
                     </div>
                 </div>
             </div>
+
+            <QuickCreateCategoryModal
+                open={categoryQuickCreateOpen}
+                initialName={categoryQuickCreateQuery}
+                onClose={() => setCategoryQuickCreateOpen(false)}
+                onCreated={(option) => {
+                    setCategoryId(option.id);
+                    setCategoryOption(option);
+                }}
+            />
+            <QuickCreateVenueModal
+                open={venueQuickCreateOpen}
+                initialName={venueQuickCreateQuery}
+                onClose={() => setVenueQuickCreateOpen(false)}
+                onCreated={(option) => {
+                    setVenueId(option.id);
+                    setVenueOption(option);
+                }}
+            />
         </div>
     );
 }
