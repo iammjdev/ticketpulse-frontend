@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Search, Users, ShieldCheck, ShieldOff, History, CheckCircle2, XCircle, UserPlus, Pencil, Trash2, AlertCircle } from 'lucide-react';
+import { Search, Users, ShieldCheck, ShieldOff, History, CheckCircle2, XCircle, UserPlus, Pencil, Trash2, AlertCircle, KeyRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDictionary } from '@/store/useLanguageStore';
+import { toast } from '@/store/useToastStore';
+import { adminTriggerPasswordReset, ApiError } from '@/lib/api';
 import type { Dictionary } from '@/lib/i18n/dictionary';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -323,6 +325,8 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
     const [isDeleting, setIsDeleting] = useState(false);
     const [statusToggleTarget, setStatusToggleTarget] = useState<AdminUserRow | null>(null);
     const [roleChangeTarget, setRoleChangeTarget] = useState<{ user: AdminUserRow; role: AdminUserRole } | null>(null);
+    const [resetTarget, setResetTarget] = useState<AdminUserRow | null>(null);
+    const [isSendingReset, setIsSendingReset] = useState(false);
 
     const filtered = useMemo(() => {
         if (!users) return [];
@@ -354,6 +358,20 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
         if (!roleChangeTarget) return;
         onRoleChange(roleChangeTarget.user.id, roleChangeTarget.role);
         setRoleChangeTarget(null);
+    };
+
+    const confirmSendReset = async () => {
+        if (!resetTarget) return;
+        setIsSendingReset(true);
+        try {
+            await adminTriggerPasswordReset(resetTarget.id);
+            toast.success(`Password reset email queued for ${resetTarget.email}.`);
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Failed to send password reset email.');
+        } finally {
+            setIsSendingReset(false);
+            setResetTarget(null);
+        }
     };
 
     return (
@@ -483,6 +501,7 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
                                                 items={[
                                                     { label: t.admin.users.auditLog, icon: <History />, onClick: () => setAuditUser(user) },
                                                     { label: 'Edit user', icon: <Pencil />, onClick: () => setEditingUser(user) },
+                                                    { label: 'Send Password Reset Email', icon: <KeyRound />, onClick: () => setResetTarget(user) },
                                                     { label: 'Delete user', icon: <Trash2 />, tone: 'danger', onClick: () => setDeleteTarget(user) },
                                                 ]}
                                             />
@@ -536,6 +555,17 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
                 }
                 confirmText="Change Role"
                 variant="warning"
+            />
+
+            <ConfirmationModal
+                isOpen={!!resetTarget}
+                onClose={() => setResetTarget(null)}
+                onConfirm={confirmSendReset}
+                title={`Send password reset link to ${resetTarget?.email ?? ''}?`}
+                description="They'll receive an email with a reset reference code valid for 15 minutes."
+                confirmText="Send Reset Email"
+                variant="info"
+                isLoading={isSendingReset}
             />
         </div>
     );

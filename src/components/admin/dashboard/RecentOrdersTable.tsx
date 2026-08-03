@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft, AlertCircle, CheckCircle2, Eye, Mail, CreditCard, Ban } from 'lucide-react';
+import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft, AlertCircle, Eye, Mail, CreditCard, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatBaht } from '@/lib/format';
 import {
@@ -16,6 +16,7 @@ import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import MoreActionsDropdown, { type MoreActionItem } from '@/components/ui/MoreActionsDropdown';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import OrderDetailDrawer from './OrderDetailDrawer';
+import { toast } from '@/store/useToastStore';
 import { ORDER_STATUS_TABS, type AdminOrderRow, type AdminOrderStatus } from '@/types/dashboard';
 
 const STATUS_TONE: Record<AdminOrderStatus, BadgeTone> = {
@@ -70,15 +71,9 @@ export default function RecentOrdersTable() {
     const [currentPage, setCurrentPage] = useState(1);
     const [, startTransition] = useTransition();
 
-    const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [cancelTarget, setCancelTarget] = useState<AdminOrderRow | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
-
-    const notify = (type: 'success' | 'error', message: string) => {
-        setNotice({ type, message });
-        setTimeout(() => setNotice(null), 4000);
-    };
 
     // Real server-side pagination + status filter — every page turn is a fresh
     // GET /api/v1/admin/orders round trip, not a client-side slice of a fixed batch.
@@ -133,9 +128,9 @@ export default function RecentOrdersTable() {
         setActionLoadingId(order.id);
         try {
             await resendAdminOrderEmail(order.id);
-            notify('success', `E-ticket email resend queued for ${order.customerEmail}.`);
+            toast.success(`E-ticket email resend queued for ${order.customerEmail}.`);
         } catch (err) {
-            notify('error', err instanceof ApiError ? err.message : 'Failed to resend email.');
+            toast.error(err instanceof ApiError ? err.message : 'Failed to resend email.');
         } finally {
             setActionLoadingId(null);
         }
@@ -146,9 +141,9 @@ export default function RecentOrdersTable() {
         try {
             const res = await simulatePaymentWebhook(order.id);
             handleOrderUpdated(order.id, { status: res.status });
-            notify('success', `Order #${order.id.slice(0, 8)} marked as paid.`);
+            toast.success(`Order #${order.id.slice(0, 8)} marked as paid.`);
         } catch (err) {
-            notify('error', err instanceof ApiError ? err.message : 'Failed to confirm payment.');
+            toast.error(err instanceof ApiError ? err.message : 'Failed to confirm payment.');
         } finally {
             setActionLoadingId(null);
         }
@@ -160,9 +155,9 @@ export default function RecentOrdersTable() {
         try {
             const res = await cancelAdminOrder(cancelTarget.id);
             handleOrderUpdated(cancelTarget.id, { status: res.status });
-            notify('success', `Order #${cancelTarget.id.slice(0, 8)} cancelled — zone stock released.`);
+            toast.success(`Order #${cancelTarget.id.slice(0, 8)} cancelled — zone stock released.`);
         } catch (err) {
-            notify('error', err instanceof ApiError ? err.message : 'Failed to cancel order.');
+            toast.error(err instanceof ApiError ? err.message : 'Failed to cancel order.');
         } finally {
             setIsCancelling(false);
             setCancelTarget(null);
@@ -239,19 +234,6 @@ export default function RecentOrdersTable() {
                 <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 p-3 text-xs font-semibold text-danger">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {error}
-                </div>
-            )}
-
-            {notice && (
-                <div
-                    role="alert"
-                    className={cn(
-                        'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold',
-                        notice.type === 'success' ? 'bg-success/10 border-success/30 text-success' : 'bg-danger/10 border-danger/30 text-danger'
-                    )}
-                >
-                    {notice.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
-                    <span>{notice.message}</span>
                 </div>
             )}
 

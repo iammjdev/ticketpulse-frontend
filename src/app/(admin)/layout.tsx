@@ -7,6 +7,7 @@ import { useIsClient } from '@/hooks/useIsClient';
 import AdminHeader from '@/components/admin/AdminHeader';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import Spinner from '@/components/ui/Spinner';
+import ToastViewport from '@/components/ui/ToastViewport';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
@@ -38,6 +39,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     return (
         <div className="min-h-screen bg-surface text-ink flex flex-col antialiased">
+            <ToastViewport />
             <AdminHeader />
             <div className="flex-1 flex flex-col md:flex-row">
                 <AdminSidebar />

@@ -2,14 +2,14 @@
 
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ShieldCheck, ShieldAlert, Mail, Calendar, MapPin, Ticket as TicketIcon, Hash, CreditCard, Ban, CheckCircle2, AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ShieldCheck, ShieldAlert, Mail, Calendar, MapPin, Ticket as TicketIcon, Hash, CreditCard, Ban } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import { formatBaht } from '@/lib/format';
 import { resendAdminOrderEmail, cancelAdminOrder, simulatePaymentWebhook, ApiError } from '@/lib/api';
+import { toast } from '@/store/useToastStore';
 import type { AdminOrderRow, AdminOrderStatus } from '@/types/dashboard';
 
 const STATUS_TONE: Record<AdminOrderStatus, BadgeTone> = {
@@ -36,22 +36,16 @@ export default function OrderDetailDrawer({ order, onClose, onOrderUpdated }: Or
     const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
     const [isCancelling, setIsCancelling] = useState(false);
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
-    const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     if (!order) return null;
-
-    const notify = (type: 'success' | 'error', message: string) => {
-        setNotice({ type, message });
-        setTimeout(() => setNotice(null), 4000);
-    };
 
     const handleResendEmail = async () => {
         setIsResending(true);
         try {
             await resendAdminOrderEmail(order.id);
-            notify('success', 'E-ticket email resend queued.');
+            toast.success('E-ticket email resend queued.');
         } catch (err) {
-            notify('error', err instanceof ApiError ? err.message : 'Failed to resend email.');
+            toast.error(err instanceof ApiError ? err.message : 'Failed to resend email.');
         } finally {
             setIsResending(false);
         }
@@ -62,9 +56,9 @@ export default function OrderDetailDrawer({ order, onClose, onOrderUpdated }: Or
         try {
             const res = await simulatePaymentWebhook(order.id);
             onOrderUpdated(order.id, { status: res.status });
-            notify('success', 'Payment confirmed — order marked as paid.');
+            toast.success('Payment confirmed — order marked as paid.');
         } catch (err) {
-            notify('error', err instanceof ApiError ? err.message : 'Failed to confirm payment.');
+            toast.error(err instanceof ApiError ? err.message : 'Failed to confirm payment.');
         } finally {
             setIsConfirmingPayment(false);
         }
@@ -75,9 +69,9 @@ export default function OrderDetailDrawer({ order, onClose, onOrderUpdated }: Or
         try {
             const res = await cancelAdminOrder(order.id);
             onOrderUpdated(order.id, { status: res.status });
-            notify('success', 'Order cancelled — zone stock released back to inventory.');
+            toast.success('Order cancelled — zone stock released back to inventory.');
         } catch (err) {
-            notify('error', err instanceof ApiError ? err.message : 'Failed to cancel order.');
+            toast.error(err instanceof ApiError ? err.message : 'Failed to cancel order.');
         } finally {
             setIsCancelling(false);
             setCancelConfirmOpen(false);
@@ -154,18 +148,6 @@ export default function OrderDetailDrawer({ order, onClose, onOrderUpdated }: Or
                     </div>
                 )}
 
-                {notice && (
-                    <div
-                        role="alert"
-                        className={cn(
-                            'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold',
-                            notice.type === 'success' ? 'bg-success/10 border-success/30 text-success' : 'bg-danger/10 border-danger/30 text-danger'
-                        )}
-                    >
-                        {notice.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
-                        <span>{notice.message}</span>
-                    </div>
-                )}
 
                 <div className="space-y-2">
                     <span className="block text-[10px] font-bold uppercase tracking-wide text-muted">Actions</span>

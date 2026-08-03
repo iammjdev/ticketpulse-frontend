@@ -13,6 +13,7 @@ import {
     type EventStatus,
 } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
+import { toast } from '@/store/useToastStore';
 import type { AdminEventRow } from '@/types/adminEvents';
 import Button from '@/components/ui/Button';
 import EventTable, { type EditEventInput } from '@/components/admin/events/EventTable';
@@ -72,9 +73,12 @@ export default function AdminEventsPage() {
         try {
             await transitionEventStatus(eventId, status);
             await loadEvents();
+            toast.success(`Event status changed to ${status.replace('_', ' ')}.`);
             return null;
         } catch (err) {
-            return errorMessage(err, 'Failed to update event status.');
+            const message = errorMessage(err, 'Failed to update event status.');
+            toast.error(message);
+            return message;
         }
     };
 
@@ -89,9 +93,12 @@ export default function AdminEventsPage() {
                 requires_id_verification: input.requiresIdVerification,
             });
             await loadEvents();
+            toast.success('Event updated.');
             return null;
         } catch (err) {
-            return errorMessage(err, 'Failed to update event.');
+            const message = errorMessage(err, 'Failed to update event.');
+            toast.error(message);
+            return message;
         }
     };
 
@@ -99,9 +106,12 @@ export default function AdminEventsPage() {
         try {
             await deleteAdminEvent(eventId);
             setEvents((prev) => prev?.filter((e) => e.id !== eventId) ?? prev);
+            toast.success('Event deleted.');
             return null;
         } catch (err) {
-            return errorMessage(err, 'Failed to delete event.');
+            const message = errorMessage(err, 'Failed to delete event.');
+            toast.error(message);
+            return message;
         }
     };
 

@@ -11,6 +11,7 @@ import {
     type AdminUserRecord,
 } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
+import { toast } from '@/store/useToastStore';
 import type { AdminUserRole, AdminUserRow } from '@/types/adminUsers';
 import UserTable from '@/components/admin/users/UserTable';
 
@@ -61,8 +62,10 @@ export default function AdminUsersPage() {
         try {
             const res = await updateAdminUserRole(userId, { role });
             setUsers((prev) => prev?.map((u) => (u.id === userId ? fromAdminUserRecord(res.user) : u)) ?? prev);
-        } catch {
+            toast.success(`Role updated to ${role}.`);
+        } catch (err) {
             // Leave the row unchanged — the select will simply revert to its bound value.
+            toast.error(errorMessage(err, 'Failed to update role.'));
         }
     };
 
@@ -74,8 +77,10 @@ export default function AdminUsersPage() {
         try {
             const res = await updateAdminUserRole(userId, { status: nextStatus });
             setUsers((prev) => prev?.map((u) => (u.id === userId ? fromAdminUserRecord(res.user) : u)) ?? prev);
-        } catch {
+            toast.success(nextStatus === 'SUSPENDED' ? 'Account suspended.' : 'Account reactivated.');
+        } catch (err) {
             // Leave the row unchanged on failure.
+            toast.error(errorMessage(err, 'Failed to update status.'));
         }
     };
 
@@ -83,9 +88,12 @@ export default function AdminUsersPage() {
         try {
             const res = await createAdminUser({ full_name: input.fullName, email: input.email, password: input.password, role: input.role });
             setUsers((prev) => (prev ? [fromAdminUserRecord(res.user), ...prev] : prev));
+            toast.success(`User "${input.fullName || input.email}" created.`);
             return null;
         } catch (err) {
-            return errorMessage(err, 'Failed to create user.');
+            const message = errorMessage(err, 'Failed to create user.');
+            toast.error(message);
+            return message;
         }
     };
 
@@ -93,9 +101,12 @@ export default function AdminUsersPage() {
         try {
             const res = await editAdminUser(userId, { full_name: input.fullName, email: input.email, role: input.role, is_suspended: input.isSuspended });
             setUsers((prev) => prev?.map((u) => (u.id === userId ? fromAdminUserRecord(res.user) : u)) ?? prev);
+            toast.success('User updated.');
             return null;
         } catch (err) {
-            return errorMessage(err, 'Failed to update user.');
+            const message = errorMessage(err, 'Failed to update user.');
+            toast.error(message);
+            return message;
         }
     };
 
@@ -103,9 +114,12 @@ export default function AdminUsersPage() {
         try {
             await deleteAdminUser(userId);
             setUsers((prev) => prev?.filter((u) => u.id !== userId) ?? prev);
+            toast.success('User deleted.');
             return null;
         } catch (err) {
-            return errorMessage(err, 'Failed to delete user.');
+            const message = errorMessage(err, 'Failed to delete user.');
+            toast.error(message);
+            return message;
         }
     };
 

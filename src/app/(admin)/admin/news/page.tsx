@@ -2,10 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { Newspaper, Plus, Pencil, Trash2, Eye } from 'lucide-react';
-import { fetchAdminNewsList, updateAdminNews, deleteAdminNews } from '@/lib/api';
+import { fetchAdminNewsList, updateAdminNews, deleteAdminNews, ApiError } from '@/lib/api';
 import { NEWS_CATEGORY_LABELS, type NewsArticle } from '@/types/news';
 import { cn } from '@/lib/utils';
+import { toast } from '@/store/useToastStore';
 import NewsEditorModal, { EMPTY_DRAFT, type DraftForm } from '@/components/admin/NewsEditorModal';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 
@@ -26,6 +28,8 @@ export default function AdminNewsPage() {
     const [loadError, setLoadError] = useState(false);
     const [drawer, setDrawer] = useState<{ editingId: string | null; initial: DraftForm } | null>(null);
     const [pendingId, setPendingId] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<NewsArticle | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const load = async () => {
         try {
@@ -54,19 +58,26 @@ export default function AdminNewsPage() {
         try {
             await updateAdminNews(article.id, { is_published: !article.is_published });
             await load();
+            toast.success(article.is_published ? 'Article unpublished.' : 'Article published.');
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Failed to update article.');
         } finally {
             setPendingId(null);
         }
     };
 
-    const handleDelete = async (article: NewsArticle) => {
-        if (!window.confirm(`Delete "${article.title}"? This cannot be undone.`)) return;
-        setPendingId(article.id);
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
         try {
-            await deleteAdminNews(article.id);
+            await deleteAdminNews(deleteTarget.id);
             await load();
+            toast.success('Article deleted.');
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Failed to delete article.');
         } finally {
-            setPendingId(null);
+            setIsDeleting(false);
+            setDeleteTarget(null);
         }
     };
 
@@ -148,7 +159,7 @@ export default function AdminNewsPage() {
                                             <button
                                                 type="button"
                                                 disabled={pendingId === article.id}
-                                                onClick={() => handleDelete(article)}
+                                                onClick={() => setDeleteTarget(article)}
                                                 className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition disabled:opacity-50"
                                                 aria-label={`Delete ${article.title}`}
                                             >
@@ -174,6 +185,17 @@ export default function AdminNewsPage() {
                     }}
                 />
             )}
+
+            <ConfirmationModal
+                isOpen={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title={`Delete "${deleteTarget?.title ?? ''}"?`}
+                description="This cannot be undone."
+                confirmText="Delete Article"
+                variant="danger"
+                isLoading={isDeleting}
+            />
         </div>
     );
 }

@@ -7,6 +7,8 @@ import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS, type NewsCategory } from '@/type
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
+import { toast } from '@/store/useToastStore';
 
 export type DraftForm = {
     title: string;
@@ -66,12 +68,16 @@ export default function NewsEditorModal({
             };
             if (editingId) {
                 await updateAdminNews(editingId, payload);
+                toast.success('Article updated.');
             } else {
                 await createAdminNews(payload);
+                toast.success('Article created.');
             }
             onSaved();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to save article');
+            const message = err instanceof Error ? err.message : 'Failed to save article';
+            setError(message);
+            toast.error(message);
         } finally {
             setIsSaving(false);
         }
@@ -131,15 +137,7 @@ export default function NewsEditorModal({
                         </select>
                     </div>
 
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">Cover Image URL</label>
-                        <Input
-                            value={draft.cover_image}
-                            onChange={(e) => set('cover_image', e.target.value)}
-                            className="bg-surface-alt"
-                            placeholder="https://..."
-                        />
-                    </div>
+                    <ImagePreviewUploader label="Cover Image" value={draft.cover_image} onChange={(v) => set('cover_image', v)} />
 
                     <div className="space-y-1.5">
                         <label className="text-[11px] font-semibold text-muted uppercase tracking-wide">Summary</label>

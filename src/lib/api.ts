@@ -56,8 +56,15 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 
     if (res.status === 401 && !skipAuthRedirect) {
         clearSession();
-        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-            window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+        if (typeof window !== 'undefined') {
+            const { pathname } = window.location;
+            // Admin routes have their own login page — bouncing an expired admin session to
+            // the public /login would land them on the wrong form entirely.
+            const isAdminRoute = pathname.startsWith('/admin');
+            const loginPath = isAdminRoute ? '/admin/login' : '/login';
+            if (!pathname.startsWith(loginPath)) {
+                window.location.href = `${loginPath}?redirect=${encodeURIComponent(pathname)}`;
+            }
         }
         throw new ApiError(401, 'Session expired. Please log in again.');
     }
@@ -441,6 +448,14 @@ export function editAdminUser(id: string, payload: EditAdminUserPayload) {
 export function deleteAdminUser(id: string) {
     return apiFetch<{ message: string; id: string }>(`/api/v1/admin/users/${id}`, {
         method: 'DELETE',
+    });
+}
+
+/** Triggers an admin-issued password reset email for a user — generates a 15-minute Redis
+ * token and publishes to Kafka for the password reset worker to send. ADMIN only. */
+export function adminTriggerPasswordReset(id: string) {
+    return apiFetch<{ message: string; user_id: string }>(`/api/v1/admin/users/${id}/reset-password-email`, {
+        method: 'POST',
     });
 }
 

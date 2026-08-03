@@ -8,6 +8,7 @@ import { createAdminEvent, fetchAdminVenues, ApiError, type CreateEventPayload, 
 import { EVENT_CATEGORIES, type EventCategory, type EventZoneDraft } from '@/types/adminEvents';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
 
 const STEPS = [
     { id: 1, label: 'Details' },
@@ -169,10 +170,7 @@ export default function CreateEventWizard() {
                                 className={textareaClass}
                             />
                         </div>
-                        <div>
-                            <label className={labelClass}>Banner Image URL</label>
-                            <Input value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://…" />
-                        </div>
+                        <ImagePreviewUploader label="Banner Image" value={bannerUrl} onChange={setBannerUrl} />
                         <div>
                             <label className={labelClass}>Category</label>
                             <select value={category} onChange={(e) => setCategory(e.target.value as EventCategory)} className={selectClass}>
