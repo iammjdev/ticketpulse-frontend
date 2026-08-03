@@ -105,6 +105,21 @@ body {
   }
 }
 
+@keyframes tp-toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.tp-toast-enter {
+  animation: tp-toast-slide-in 220ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

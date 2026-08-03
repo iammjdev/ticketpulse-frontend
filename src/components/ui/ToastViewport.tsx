@@ -29,13 +29,13 @@ export default function ToastViewport() {
     if (!mounted) return null;
 
     return createPortal(
-        <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]">
+        <div className="fixed bottom-6 right-6 z-[9999] flex flex-col-reverse gap-3 w-80 max-w-[calc(100vw-2rem)] pointer-events-none">
             {toasts.map((t) => (
                 <div
                     key={t.id}
                     role="alert"
                     className={cn(
-                        'flex items-start gap-2.5 rounded-xl border bg-surface/95 backdrop-blur-xl shadow-2xl shadow-ink/10 px-3.5 py-3 text-xs font-semibold text-ink',
+                        'flex items-start gap-2.5 rounded-xl border bg-surface/95 backdrop-blur-xl shadow-2xl shadow-ink/10 px-3.5 py-3 text-xs font-semibold text-ink pointer-events-auto tp-toast-enter',
                         VARIANT_BORDER[t.variant]
                     )}
                 >
