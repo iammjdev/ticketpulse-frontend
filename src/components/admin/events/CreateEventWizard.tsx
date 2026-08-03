@@ -170,7 +170,17 @@ export default function CreateEventWizard() {
                                 className={textareaClass}
                             />
                         </div>
-                        <ImagePreviewUploader label="Banner Image" value={bannerUrl} onChange={setBannerUrl} />
+                        <ImagePreviewUploader
+                            label="Banner Image"
+                            value={bannerUrl}
+                            onChange={setBannerUrl}
+                            showLivePreview
+                            previewContext={{
+                                title: title || undefined,
+                                category,
+                                price: Number(zones[0]?.price) || undefined,
+                            }}
+                        />
                         <div>
                             <label className={labelClass}>Category</label>
                             <select value={category} onChange={(e) => setCategory(e.target.value as EventCategory)} className={selectClass}>
