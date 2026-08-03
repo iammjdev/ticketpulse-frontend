@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, CalendarRange, Eye, Settings2, Zap, Inbox, Check, X, Pencil, Trash2, AlertCircle } from 'lucide-react';
+import { Search, CalendarRange, Eye, Settings2, Zap, Inbox, Check, X, Pencil, Trash2, AlertCircle, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { warmupTicketStock, fetchEventById, fetchAdminVenues, ApiError, type Venue } from '@/lib/api';
 import { useDictionary } from '@/store/useLanguageStore';
@@ -14,6 +14,8 @@ import EventBanner from '@/components/ui/EventBanner';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import MoreActionsDropdown from '@/components/ui/MoreActionsDropdown';
 import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
+import RichContentEditor from '@/components/admin/events/RichContentEditor';
+import { EMPTY_RICH_CONTENT, draftFromParsed, parseRichContent, serializeRichContent, type RichContentDraft } from '@/lib/richContent';
 import { toast } from '@/store/useToastStore';
 import type { AdminEventRow } from '@/types/adminEvents';
 import type { EventStatus } from '@/lib/api';
@@ -142,6 +144,7 @@ export interface EditEventInput {
     title: string;
     description: string;
     bannerUrl: string;
+    descriptionRich: string;
     eventDate: string;
     requiresIdVerification: boolean;
 }
@@ -162,6 +165,8 @@ function EditEventModal({
     const [bannerUrl, setBannerUrl] = useState('');
     const [eventDate, setEventDate] = useState('');
     const [requiresIdVerification, setRequiresIdVerification] = useState(false);
+    const [richContent, setRichContent] = useState<RichContentDraft>(EMPTY_RICH_CONTENT);
+    const [richContentOpen, setRichContentOpen] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -171,6 +176,7 @@ function EditEventModal({
         let cancelled = false;
         (async () => {
             setLoading(true);
+            setRichContentOpen(false);
             setError(null);
             try {
                 const [venuesRes, detailRes] = await Promise.all([fetchAdminVenues(), fetchEventById(event.id)]);
@@ -180,6 +186,7 @@ function EditEventModal({
                 setTitle(detailRes.event.title);
                 setDescription(detailRes.event.description);
                 setBannerUrl(detailRes.event.banner_url);
+                setRichContent(draftFromParsed(parseRichContent(detailRes.event.description_rich)));
                 setEventDate(toDateTimeLocal(detailRes.event.event_date));
                 setRequiresIdVerification(detailRes.event.requires_id_verification);
             } catch (err) {
@@ -203,6 +210,7 @@ function EditEventModal({
             title,
             description,
             bannerUrl,
+            descriptionRich: serializeRichContent(richContent),
             eventDate: new Date(eventDate).toISOString(),
             requiresIdVerification,
         });
@@ -295,6 +303,21 @@ function EditEventModal({
                         />
                         <span className="text-xs font-semibold text-ink">Requires National ID / Passport verification</span>
                     </label>
+                    <div className="rounded-xl border border-line overflow-hidden">
+                        <button
+                            type="button"
+                            onClick={() => setRichContentOpen((o) => !o)}
+                            className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-ink hover:bg-surface transition"
+                        >
+                            <span>Rich Content & Media (Optional)</span>
+                            <ChevronDown className={cn('w-4 h-4 text-muted transition-transform', richContentOpen && 'rotate-180')} />
+                        </button>
+                        {richContentOpen && (
+                            <div className="p-3 border-t border-line bg-surface">
+                                <RichContentEditor value={richContent} onChange={setRichContent} />
+                            </div>
+                        )}
+                    </div>
                     <Button type="submit" className="w-full" isLoading={submitting}>
                         Save Changes
                     </Button>

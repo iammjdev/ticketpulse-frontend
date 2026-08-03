@@ -89,6 +89,7 @@ export default function AdminEventsPage() {
                 title: input.title,
                 description: input.description,
                 banner_url: input.bannerUrl,
+                description_rich: input.descriptionRich,
                 event_date: input.eventDate,
                 requires_id_verification: input.requiresIdVerification,
             });
