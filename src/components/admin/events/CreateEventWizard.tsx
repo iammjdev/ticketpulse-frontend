@@ -9,11 +9,14 @@ import { EVENT_CATEGORIES, type EventCategory, type EventZoneDraft } from '@/typ
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
+import RichContentEditor from '@/components/admin/events/RichContentEditor';
+import { EMPTY_RICH_CONTENT, serializeRichContent, type RichContentDraft } from '@/lib/richContent';
 
 const STEPS = [
     { id: 1, label: 'Details' },
     { id: 2, label: 'Venue & Schedule' },
     { id: 3, label: 'Zones & Pricing' },
+    { id: 4, label: 'Rich Content (Optional)' },
 ] as const;
 
 const DEFAULT_ZONES: EventZoneDraft[] = [
@@ -59,6 +62,7 @@ export default function CreateEventWizard() {
     const [status, setStatus] = useState<EventStatus>('UPCOMING');
 
     const [zones, setZones] = useState<EventZoneDraft[]>(DEFAULT_ZONES);
+    const [richContent, setRichContent] = useState<RichContentDraft>(EMPTY_RICH_CONTENT);
 
     const step1Valid = title.trim().length > 0 && description.trim().length > 0;
     const step2Valid = !!venueId && eventDate.trim().length > 0;
@@ -88,6 +92,7 @@ export default function CreateEventWizard() {
                 title: title.trim(),
                 description: description.trim(),
                 banner_url: bannerUrl.trim(),
+                description_rich: serializeRichContent(richContent),
                 event_date: new Date(eventDate).toISOString(),
                 status,
                 zones: zones.map((z) => ({
@@ -310,6 +315,8 @@ export default function CreateEventWizard() {
                     </div>
                 )}
 
+                {step === 4 && <RichContentEditor value={richContent} onChange={setRichContent} />}
+
                 {submitError && (
                     <div className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -328,20 +335,27 @@ export default function CreateEventWizard() {
                         Back
                     </Button>
 
-                    {step < 3 ? (
-                        <Button
-                            className="text-xs"
-                            disabled={(step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
-                            onClick={() => setStep((s) => Math.min(3, s + 1))}
-                        >
-                            Next
-                            <ChevronRight className="w-4 h-4" />
-                        </Button>
-                    ) : (
-                        <Button className="text-xs" disabled={!step3Valid} isLoading={submitting} onClick={handleSubmit}>
-                            Create Event
-                        </Button>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {step === 3 && (
+                            <Button variant="secondary" className="text-xs" disabled={!step3Valid} isLoading={submitting} onClick={handleSubmit}>
+                                Create Event
+                            </Button>
+                        )}
+                        {step < 4 ? (
+                            <Button
+                                className="text-xs"
+                                disabled={(step === 1 && !step1Valid) || (step === 2 && !step2Valid) || (step === 3 && !step3Valid)}
+                                onClick={() => setStep((s) => Math.min(4, s + 1))}
+                            >
+                                {step === 3 ? 'Add Rich Content' : 'Next'}
+                                <ChevronRight className="w-4 h-4" />
+                            </Button>
+                        ) : (
+                            <Button className="text-xs" isLoading={submitting} onClick={handleSubmit}>
+                                Create Event
+                            </Button>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>
