@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Upload, Link as LinkIcon, ImageOff, X } from 'lucide-react';
+import { Upload, Link as LinkIcon, ImageOff, X, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Mode = 'file' | 'url';
@@ -15,12 +15,30 @@ interface ImagePreviewUploaderProps {
     /** Guards against bloating the DB row (no object storage wired up — files persist as a
      *  base64 data URI). Default 3MB, generous for a compressed poster/cover image. */
     maxFileSizeMB?: number;
+    /** Renders live Hero Slide / Event Feed Card mockups below the picker — event-context only,
+     *  opt in so News' cover-image usage is unaffected. */
+    showLivePreview?: boolean;
+    previewContext?: {
+        title?: string;
+        category?: string;
+        venueName?: string;
+        dateLabel?: string;
+        price?: number;
+    };
 }
 
 /** Dual-input image picker: drag & drop / browse file (persisted as a base64 data URI, since
  *  this project has no object storage), or paste a remote URL — both with instant preview and
  *  graceful broken-image handling. Shared by every Event/News create & edit form. */
-export default function ImagePreviewUploader({ value, onChange, label, className, maxFileSizeMB = 3 }: ImagePreviewUploaderProps) {
+export default function ImagePreviewUploader({
+    value,
+    onChange,
+    label,
+    className,
+    maxFileSizeMB = 3,
+    showLivePreview = false,
+    previewContext,
+}: ImagePreviewUploaderProps) {
     const [mode, setMode] = useState<Mode>(value.startsWith('data:') ? 'file' : 'url');
     const [dragActive, setDragActive] = useState(false);
     const [urlBroken, setUrlBroken] = useState(false);
@@ -179,6 +197,48 @@ export default function ImagePreviewUploader({ value, onChange, label, className
                                 </p>
                             </div>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {showLivePreview && value && (
+                <div className="space-y-2 pt-1">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                        <Eye className="h-3.5 w-3.5" />
+                        Real Live Preview
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-start">
+                        {/* Hero Slide Preview — 16:9 */}
+                        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-line bg-surface">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={value} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                            <div className="absolute bottom-0 left-0 right-0 p-3 flex items-end justify-between gap-2">
+                                <span className="text-xs font-black text-white truncate drop-shadow-sm">
+                                    {previewContext?.title || 'Sample Event Title'}
+                                </span>
+                                <span className="shrink-0 rounded-full bg-white/15 border border-white/25 backdrop-blur-sm px-2 py-0.5 text-[9px] font-bold text-white">
+                                    {previewContext?.dateLabel || 'TBA'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Event Feed Card Preview — 3:4 */}
+                        <div className="w-32 aspect-[3/4] rounded-xl overflow-hidden border border-line bg-surface flex flex-col shrink-0">
+                            <div className="relative flex-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={value} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                                <span className="absolute top-1.5 left-1.5 rounded-full bg-primary text-white px-1.5 py-0.5 text-[8px] font-bold">
+                                    {previewContext?.category || 'Concert'}
+                                </span>
+                            </div>
+                            <div className="p-1.5 space-y-0.5">
+                                <p className="text-[9px] font-bold text-ink truncate">{previewContext?.venueName || 'Venue TBA'}</p>
+                                <p className="text-[9px] font-mono text-gold">
+                                    {previewContext?.price != null ? `฿${previewContext.price.toLocaleString('en-US')}` : '฿—'}
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
