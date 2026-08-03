@@ -184,6 +184,21 @@ export interface Venue {
     name: string;
     location: string;
     capacity: number;
+    city: string;
+    map_url: string;
+}
+
+export interface Category {
+    id: string;
+    name: string;
+    slug: string;
+    created_at: string;
+}
+
+export interface CategorySummary {
+    id: string;
+    name: string;
+    slug: string;
 }
 
 export interface Zone {
@@ -205,6 +220,7 @@ export interface EventDetail {
     event_date: string;
     status: EventStatus;
     requires_id_verification: boolean;
+    category: CategorySummary | null;
     venue: Venue;
     zones: Zone[];
 }
@@ -214,9 +230,112 @@ export function fetchEvents() {
     return apiFetch<{ events: EventSummary[] }>('/api/v1/events');
 }
 
-/** Fetches every venue for the admin create-event wizard's venue picker. ADMIN only. */
-export function fetchAdminVenues() {
-    return apiFetch<{ venues: Venue[] }>('/api/v1/admin/venues');
+export interface AdminVenueListResponse {
+    venues: Venue[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+}
+
+export interface FetchAdminVenuesParams {
+    search?: string;
+    page?: number;
+    limit?: number;
+}
+
+/** Fetches venues with optional search, paginated — backs the venue AsyncCombobox and the
+ * venue management table. ADMIN only. */
+export function fetchAdminVenues(params: FetchAdminVenuesParams = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return apiFetch<AdminVenueListResponse>(`/api/v1/admin/venues${s ? `?${s}` : ''}`);
+}
+
+export interface CreateVenuePayload {
+    name: string;
+    address: string;
+    city?: string;
+    capacity: number;
+    map_url?: string;
+}
+
+/** Creates a venue. ADMIN only. */
+export function createAdminVenue(payload: CreateVenuePayload) {
+    return apiFetch<{ venue: Venue }>('/api/v1/admin/venues', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Patches an existing venue. ADMIN only. */
+export function updateAdminVenue(id: string, payload: CreateVenuePayload) {
+    return apiFetch<{ venue: Venue }>(`/api/v1/admin/venues/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Deletes a venue. Fails with a 409 ApiError if it has any events. ADMIN only. */
+export function deleteAdminVenue(id: string) {
+    return apiFetch<{ message: string; id: string }>(`/api/v1/admin/venues/${id}`, {
+        method: 'DELETE',
+    });
+}
+
+export interface CategoryListResponse {
+    categories: Category[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+}
+
+export interface FetchAdminCategoriesParams {
+    search?: string;
+    page?: number;
+    limit?: number;
+}
+
+/** Fetches categories with optional search, paginated — backs the category AsyncCombobox. ADMIN only. */
+export function fetchAdminCategories(params: FetchAdminCategoriesParams = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return apiFetch<CategoryListResponse>(`/api/v1/admin/categories${s ? `?${s}` : ''}`);
+}
+
+export interface CreateCategoryPayload {
+    name: string;
+    slug?: string;
+}
+
+/** Creates a category. Slug auto-generates from name when omitted. ADMIN only. */
+export function createAdminCategory(payload: CreateCategoryPayload) {
+    return apiFetch<{ category: Category }>('/api/v1/admin/categories', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Patches an existing category. ADMIN only. */
+export function updateAdminCategory(id: string, payload: CreateCategoryPayload) {
+    return apiFetch<{ category: Category }>(`/api/v1/admin/categories/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+/** Deletes a category. Events referencing it fall back to no category. ADMIN only. */
+export function deleteAdminCategory(id: string) {
+    return apiFetch<{ message: string; id: string }>(`/api/v1/admin/categories/${id}`, {
+        method: 'DELETE',
+    });
 }
 
 /** Fetches a single event joined with its venue and ticket zones. */
@@ -233,6 +352,7 @@ export interface CreateEventZonePayload {
 
 export interface CreateEventPayload {
     venue_id: string;
+    category_id: string;
     title: string;
     description: string;
     banner_url: string;
@@ -252,6 +372,7 @@ export function createAdminEvent(payload: CreateEventPayload) {
 
 export interface UpdateEventMetadataPayload {
     venue_id: string;
+    category_id: string;
     title: string;
     description: string;
     banner_url: string;
@@ -317,6 +438,7 @@ export interface AdminEventSummary {
     status: EventStatus;
     venue_name: string;
     venue_location: string;
+    category: CategorySummary | null;
     total_capacity: number;
     tickets_sold: number;
     revenue: number;

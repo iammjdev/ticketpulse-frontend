@@ -1,4 +1,4 @@
-import type { EventStatus } from '@/lib/api';
+import type { EventStatus, Venue, CategorySummary } from '@/lib/api';
 
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
     UPCOMING: 'Upcoming',
@@ -16,9 +16,6 @@ export const EVENT_STATUS_TABS: { key: EventStatus | 'ALL'; label: string }[] = 
     { key: 'ENDED', label: 'Ended' },
 ];
 
-export const EVENT_CATEGORIES = ['Concert', 'Festival', 'Sports', 'Theatre', 'Conference'] as const;
-export type EventCategory = (typeof EVENT_CATEGORIES)[number];
-
 export interface AdminZoneRow {
     id: string;
     name: string;
@@ -28,22 +25,13 @@ export interface AdminZoneRow {
     sold: number;
 }
 
-/** Venue catalog row — mirrors the seeded PostgreSQL `venues` table. */
-export interface AdminVenue {
-    id: string;
-    name: string;
-    location: string;
-    capacity: number;
-}
-
 export interface AdminEventRow {
     id: string;
     title: string;
     description: string;
     bannerUrl: string;
-    /** EventCategory for mock rows; empty string for real backend rows (no category column exists yet). */
-    category: EventCategory | '';
-    venue: AdminVenue;
+    category: CategorySummary | null;
+    venue: Venue;
     eventDate: string;
     status: EventStatus;
     zones: AdminZoneRow[];
