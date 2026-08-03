@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { warmupTicketStock, ApiError } from '@/lib/api';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
+import EventBanner from '@/components/ui/EventBanner';
 import SeatLayoutGenerator from '@/components/admin/events/SeatLayoutGenerator';
 import AISeatMapUploaderModal from '@/components/seat-map/AISeatMapUploaderModal';
 import type { AdminEventRow, AdminZoneRow } from '@/types/adminEvents';
@@ -193,7 +194,7 @@ export default function ZoneConfigurator({ event, onZonesChanged }: { event: Adm
     return (
         <div className="space-y-6">
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface-alt p-5">
-                <img src={event.bannerUrl} alt="" className="h-16 w-24 rounded-xl object-cover border border-line shrink-0" />
+                <EventBanner src={event.bannerUrl} className="h-16 w-24 rounded-xl object-cover border border-line shrink-0" />
                 <div className="min-w-0 flex-1">
                     <h2 className="text-base font-black text-ink truncate">{event.title}</h2>
                     <p className="text-xs text-muted">

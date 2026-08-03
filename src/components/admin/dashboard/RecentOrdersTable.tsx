@@ -1,11 +1,20 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft, AlertCircle } from 'lucide-react';
+import { Search, ListOrdered, Inbox, ChevronRight, ChevronLeft, AlertCircle, CheckCircle2, Eye, Mail, CreditCard, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatBaht } from '@/lib/format';
-import { fetchAdminOrders, ApiError, type AdminOrderRecord } from '@/lib/api';
+import {
+    fetchAdminOrders,
+    resendAdminOrderEmail,
+    cancelAdminOrder,
+    simulatePaymentWebhook,
+    ApiError,
+    type AdminOrderRecord,
+} from '@/lib/api';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import MoreActionsDropdown, { type MoreActionItem } from '@/components/ui/MoreActionsDropdown';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import OrderDetailDrawer from './OrderDetailDrawer';
 import { ORDER_STATUS_TABS, type AdminOrderRow, type AdminOrderStatus } from '@/types/dashboard';
 
@@ -61,6 +70,16 @@ export default function RecentOrdersTable() {
     const [currentPage, setCurrentPage] = useState(1);
     const [, startTransition] = useTransition();
 
+    const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+    const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+    const [cancelTarget, setCancelTarget] = useState<AdminOrderRow | null>(null);
+    const [isCancelling, setIsCancelling] = useState(false);
+
+    const notify = (type: 'success' | 'error', message: string) => {
+        setNotice({ type, message });
+        setTimeout(() => setNotice(null), 4000);
+    };
+
     // Real server-side pagination + status filter — every page turn is a fresh
     // GET /api/v1/admin/orders round trip, not a client-side slice of a fixed batch.
     // `startTransition` — not a state setter React tracks — owns the async fetch; the actual
@@ -106,13 +125,72 @@ export default function RecentOrdersTable() {
 
     const selectedOrder = rows?.find((o) => o.id === selectedId) ?? null;
 
-    const handleStatusChange = (orderId: string, status: AdminOrderStatus) => {
-        setRows(
-            (prev) =>
-                prev?.map((o) =>
-                    o.id === orderId ? { ...o, status, checkedInAt: status === 'CHECKED_IN' ? new Date().toISOString() : o.checkedInAt } : o
-                ) ?? prev
-        );
+    const handleOrderUpdated = (orderId: string, patch: Partial<AdminOrderRow>) => {
+        setRows((prev) => prev?.map((o) => (o.id === orderId ? { ...o, ...patch } : o)) ?? prev);
+    };
+
+    const handleResendEmail = async (order: AdminOrderRow) => {
+        setActionLoadingId(order.id);
+        try {
+            await resendAdminOrderEmail(order.id);
+            notify('success', `E-ticket email resend queued for ${order.customerEmail}.`);
+        } catch (err) {
+            notify('error', err instanceof ApiError ? err.message : 'Failed to resend email.');
+        } finally {
+            setActionLoadingId(null);
+        }
+    };
+
+    const handleConfirmPayment = async (order: AdminOrderRow) => {
+        setActionLoadingId(order.id);
+        try {
+            const res = await simulatePaymentWebhook(order.id);
+            handleOrderUpdated(order.id, { status: res.status });
+            notify('success', `Order #${order.id.slice(0, 8)} marked as paid.`);
+        } catch (err) {
+            notify('error', err instanceof ApiError ? err.message : 'Failed to confirm payment.');
+        } finally {
+            setActionLoadingId(null);
+        }
+    };
+
+    const confirmCancel = async () => {
+        if (!cancelTarget) return;
+        setIsCancelling(true);
+        try {
+            const res = await cancelAdminOrder(cancelTarget.id);
+            handleOrderUpdated(cancelTarget.id, { status: res.status });
+            notify('success', `Order #${cancelTarget.id.slice(0, 8)} cancelled — zone stock released.`);
+        } catch (err) {
+            notify('error', err instanceof ApiError ? err.message : 'Failed to cancel order.');
+        } finally {
+            setIsCancelling(false);
+            setCancelTarget(null);
+        }
+    };
+
+    const rowActions = (order: AdminOrderRow): MoreActionItem[] => {
+        const items: MoreActionItem[] = [{ label: 'View Details', icon: <Eye />, onClick: () => setSelectedId(order.id) }];
+        if (order.status === 'PENDING') {
+            items.push({
+                label: 'Confirm Payment',
+                icon: <CreditCard />,
+                disabled: actionLoadingId === order.id,
+                onClick: () => handleConfirmPayment(order),
+            });
+        }
+        if (order.status === 'COMPLETED') {
+            items.push({
+                label: 'Resend E-Ticket Email',
+                icon: <Mail />,
+                disabled: actionLoadingId === order.id,
+                onClick: () => handleResendEmail(order),
+            });
+        }
+        if (order.status === 'PENDING' || order.status === 'COMPLETED') {
+            items.push({ label: 'Cancel & Refund Order', icon: <Ban />, tone: 'danger', onClick: () => setCancelTarget(order) });
+        }
+        return items;
     };
 
     return (
@@ -164,6 +242,19 @@ export default function RecentOrdersTable() {
                 </div>
             )}
 
+            {notice && (
+                <div
+                    role="alert"
+                    className={cn(
+                        'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold',
+                        notice.type === 'success' ? 'bg-success/10 border-success/30 text-success' : 'bg-danger/10 border-danger/30 text-danger'
+                    )}
+                >
+                    {notice.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
+                    <span>{notice.message}</span>
+                </div>
+            )}
+
             {!rows ? (
                 <TableSkeleton />
             ) : filtered.length === 0 ? (
@@ -210,8 +301,10 @@ export default function RecentOrdersTable() {
                                             <Badge tone={STATUS_TONE[order.status]}>{order.status.replace('_', ' ')}</Badge>
                                         </td>
                                         <td className="px-3 py-2.5 font-mono text-[10px] text-muted">{formatTimestamp(order.createdAt)}</td>
-                                        <td className="px-3 py-2.5 text-right">
-                                            <ChevronRight className="h-3.5 w-3.5 text-muted inline-block" aria-hidden="true" />
+                                        <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                                            <div className="flex justify-end">
+                                                <MoreActionsDropdown ariaLabel={`Actions for order ${order.id}`} items={rowActions(order)} />
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -267,7 +360,18 @@ export default function RecentOrdersTable() {
                 </>
             )}
 
-            <OrderDetailDrawer order={selectedOrder} onClose={() => setSelectedId(null)} onStatusChange={handleStatusChange} />
+            <OrderDetailDrawer order={selectedOrder} onClose={() => setSelectedId(null)} onOrderUpdated={handleOrderUpdated} />
+
+            <ConfirmationModal
+                isOpen={!!cancelTarget}
+                onClose={() => setCancelTarget(null)}
+                onConfirm={confirmCancel}
+                title={`Cancel order #${cancelTarget?.id.slice(0, 8) ?? ''}?`}
+                description="Releases the reserved zone stock back to inventory. This cannot be undone."
+                confirmText="Cancel Order"
+                variant="danger"
+                isLoading={isCancelling}
+            />
         </div>
     );
 }

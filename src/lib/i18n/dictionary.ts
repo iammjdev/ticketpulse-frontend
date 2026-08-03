@@ -175,6 +175,7 @@ export interface Dictionary {
             controlModules: string;
             dashboard: string;
             events: string;
+            orders: string;
             queue: string;
             users: string;
             news: string;
@@ -414,6 +415,7 @@ const en: Dictionary = {
             controlModules: 'Control Modules',
             dashboard: 'Executive Dashboard',
             events: 'Events Management',
+            orders: 'Order Management',
             queue: 'Queue Control Room',
             users: 'User Management',
             news: 'News & Banner CMS',
@@ -653,6 +655,7 @@ const th: Dictionary = {
             controlModules: 'โมดูลควบคุม',
             dashboard: 'แดชบอร์ดผู้บริหาร',
             events: 'จัดการกิจกรรม',
+            orders: 'จัดการคำสั่งซื้อ',
             queue: 'ห้องควบคุมคิว',
             users: 'จัดการผู้ใช้งาน',
             news: 'จัดการข่าวและแบนเนอร์',

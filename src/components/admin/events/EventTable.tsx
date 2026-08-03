@@ -10,6 +10,9 @@ import type { Dictionary } from '@/lib/i18n/dictionary';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
+import EventBanner from '@/components/ui/EventBanner';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import MoreActionsDropdown from '@/components/ui/MoreActionsDropdown';
 import type { AdminEventRow } from '@/types/adminEvents';
 import type { EventStatus } from '@/lib/api';
 
@@ -29,6 +32,10 @@ const STATUS_LABEL_KEY: Record<Exclude<EventStatus, 'CANCELLED'>, keyof Dictiona
 };
 
 const LIFECYCLE_STATUSES: EventStatus[] = ['UPCOMING', 'PRE_WAITING', 'LIVE', 'ENDED', 'CANCELLED'];
+
+// Terminal, hard-to-reverse status transitions — these get a confirmation modal instead of
+// applying on select.
+const TERMINAL_STATUSES: EventStatus[] = ['ENDED', 'CANCELLED'];
 
 const STATUS_TAB_KEYS: (Exclude<EventStatus, 'CANCELLED'> | 'ALL')[] = ['ALL', 'UPCOMING', 'PRE_WAITING', 'LIVE', 'ENDED'];
 
@@ -78,7 +85,7 @@ function EventDetailDrawer({ event, onClose }: { event: AdminEventRow | null; on
         <Modal open={!!event} onClose={onClose} variant="drawer" title={event?.title ?? ''} labelledBy="event-detail-title">
             {event && (
                 <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
-                    <img src={event.bannerUrl} alt="" className="w-full h-36 object-cover rounded-xl border border-line" />
+                    <EventBanner src={event.bannerUrl} className="w-full h-36 object-cover rounded-xl border border-line" />
                     <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={STATUS_TONE[event.status]}>{statusLabel(t, event.status)}</Badge>
                         {event.category && <Badge tone="neutral">{event.category}</Badge>}
@@ -310,6 +317,10 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
     const [editingEvent, setEditingEvent] = useState<AdminEventRow | null>(null);
     const [warmupStates, setWarmupStates] = useState<Record<string, WarmupState>>({});
     const [rowError, setRowError] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<AdminEventRow | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [statusChangeTarget, setStatusChangeTarget] = useState<{ event: AdminEventRow; status: EventStatus } | null>(null);
+    const [isChangingStatus, setIsChangingStatus] = useState(false);
 
     const filtered = useMemo(() => {
         if (!events) return [];
@@ -352,13 +363,35 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
         }
     };
 
-    const handleDelete = async (event: AdminEventRow) => {
-        if (!window.confirm(`Delete "${event.title}"? This cannot be undone, and only succeeds if no one has an active or completed order for it.`)) {
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
+        setRowError(null);
+        const failure = await onDeleteEvent(deleteTarget.id);
+        setIsDeleting(false);
+        if (failure) setRowError(failure);
+        setDeleteTarget(null);
+    };
+
+    const requestStatusChange = (event: AdminEventRow, status: EventStatus) => {
+        if (TERMINAL_STATUSES.includes(status)) {
+            setStatusChangeTarget({ event, status });
             return;
         }
-        setRowError(null);
-        const failure = await onDeleteEvent(event.id);
+        applyStatusChange(event.id, status);
+    };
+
+    const applyStatusChange = async (eventId: string, status: EventStatus) => {
+        const failure = await onStatusChange(eventId, status);
         if (failure) setRowError(failure);
+    };
+
+    const confirmStatusChange = async () => {
+        if (!statusChangeTarget) return;
+        setIsChangingStatus(true);
+        await applyStatusChange(statusChangeTarget.event.id, statusChangeTarget.status);
+        setIsChangingStatus(false);
+        setStatusChangeTarget(null);
     };
 
     return (
@@ -419,7 +452,7 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
                 </div>
             ) : (
                 <div className="overflow-x-auto rounded-xl border border-line">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full min-w-[880px] text-left text-xs">
                         <thead className="bg-surface text-[10px] uppercase tracking-wide text-muted">
                             <tr>
                                 <th className="px-3 py-2 font-semibold">{t.admin.events.columnEvent}</th>
@@ -438,7 +471,7 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
                                     <tr key={event.id} className="border-t border-line transition hover:bg-surface">
                                         <td className="px-3 py-2.5">
                                             <div className="flex items-center gap-2.5">
-                                                <img src={event.bannerUrl} alt="" className="h-9 w-14 rounded-lg object-cover border border-line shrink-0" />
+                                                <EventBanner src={event.bannerUrl} className="h-9 w-14 rounded-lg object-cover border border-line shrink-0" />
                                                 <div className="min-w-0">
                                                     <div className="font-semibold text-ink truncate max-w-[220px]">{event.title}</div>
                                                     <div className="text-[10px] text-muted">{event.category}</div>
@@ -450,10 +483,7 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
                                         <td className="px-3 py-2.5">
                                             <select
                                                 value={event.status}
-                                                onChange={async (e) => {
-                                                    const failure = await onStatusChange(event.id, e.target.value as EventStatus);
-                                                    if (failure) setRowError(failure);
-                                                }}
+                                                onChange={(e) => requestStatusChange(event, e.target.value as EventStatus)}
                                                 className={cn(
                                                     'rounded-lg border bg-surface px-2 py-1 text-[10px] font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-primary/30',
                                                     STATUS_TONE[event.status] === 'success'
@@ -476,68 +506,48 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
                                             <SalesProgress sold={event.ticketsSold} total={event.totalCapacity} />
                                         </td>
                                         <td className="px-3 py-2.5 text-right font-mono font-semibold text-ink">{formatBaht(event.revenue)}</td>
-                                        <td className="px-3 py-2.5">
-                                            <div className="flex items-center justify-end gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setDetailEvent(event)}
-                                                    className="p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-alt transition"
-                                                    aria-label={`View ${event.title}`}
-                                                    title={t.admin.common.viewDetails}
-                                                >
-                                                    <Eye className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setEditingEvent(event)}
-                                                    className="p-2 rounded-lg text-muted hover:text-primary hover:bg-primary/10 transition"
-                                                    aria-label={`Edit ${event.title}`}
-                                                    title="Edit event"
-                                                >
-                                                    <Pencil className="w-3.5 h-3.5" />
-                                                </button>
-                                                <Link
-                                                    href={`/admin/events/${event.id}/seats`}
-                                                    className="p-2 rounded-lg text-muted hover:text-primary hover:bg-primary/10 transition"
-                                                    aria-label={`Configure seats for ${event.title}`}
-                                                    title={t.admin.common.configureSeats}
-                                                >
-                                                    <Settings2 className="w-3.5 h-3.5" />
-                                                </Link>
-                                                <button
-                                                    type="button"
-                                                    disabled={warmup === 'loading'}
-                                                    onClick={() => handlePrewarm(event)}
-                                                    className={cn(
-                                                        'p-2 rounded-lg transition disabled:opacity-50',
-                                                        warmup === 'success'
-                                                            ? 'text-success bg-success/10'
-                                                            : warmup === 'error'
-                                                            ? 'text-danger bg-danger/10'
-                                                            : 'text-muted hover:text-gold hover:bg-gold/10'
-                                                    )}
-                                                    aria-label={`Pre-warm stock for ${event.title}`}
-                                                    title={t.admin.common.prewarmStock}
-                                                >
-                                                    {warmup === 'loading' ? (
-                                                        <Zap className="w-3.5 h-3.5 animate-pulse" />
-                                                    ) : warmup === 'success' ? (
-                                                        <Check className="w-3.5 h-3.5" />
-                                                    ) : warmup === 'error' ? (
-                                                        <X className="w-3.5 h-3.5" />
-                                                    ) : (
-                                                        <Zap className="w-3.5 h-3.5" />
-                                                    )}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDelete(event)}
-                                                    className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition"
-                                                    aria-label={`Delete ${event.title}`}
-                                                    title="Delete event"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
+                                        <td className="px-3 py-2.5 text-right">
+                                            <div className="flex justify-end">
+                                                <MoreActionsDropdown
+                                                    ariaLabel={`Actions for ${event.title}`}
+                                                    items={[
+                                                        {
+                                                            label: t.admin.common.viewDetails,
+                                                            icon: <Eye />,
+                                                            onClick: () => setDetailEvent(event),
+                                                        },
+                                                        {
+                                                            label: 'Edit event',
+                                                            icon: <Pencil />,
+                                                            onClick: () => setEditingEvent(event),
+                                                        },
+                                                        {
+                                                            label: t.admin.common.configureSeats,
+                                                            icon: <Settings2 />,
+                                                            href: `/admin/events/${event.id}/seats`,
+                                                        },
+                                                        {
+                                                            label:
+                                                                warmup === 'loading'
+                                                                    ? 'Pre-warming…'
+                                                                    : warmup === 'success'
+                                                                    ? 'Warmed up!'
+                                                                    : warmup === 'error'
+                                                                    ? 'Pre-warm failed'
+                                                                    : t.admin.common.prewarmStock,
+                                                            icon: warmup === 'success' ? <Check /> : warmup === 'error' ? <X /> : <Zap />,
+                                                            tone: warmup === 'success' ? 'success' : warmup === 'error' ? 'danger' : 'default',
+                                                            disabled: warmup === 'loading',
+                                                            onClick: () => handlePrewarm(event),
+                                                        },
+                                                        {
+                                                            label: 'Delete event',
+                                                            icon: <Trash2 />,
+                                                            tone: 'danger',
+                                                            onClick: () => setDeleteTarget(event),
+                                                        },
+                                                    ]}
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -550,6 +560,28 @@ export default function EventTable({ events, onStatusChange, onEditEvent, onDele
 
             <EventDetailDrawer event={detailEvent} onClose={() => setDetailEvent(null)} />
             <EditEventModal event={editingEvent} onClose={() => setEditingEvent(null)} onSubmit={onEditEvent} />
+
+            <ConfirmationModal
+                isOpen={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title={`Delete "${deleteTarget?.title ?? ''}"?`}
+                description="This cannot be undone, and only succeeds if no one has an active or completed order for it."
+                confirmText="Delete Event"
+                variant="danger"
+                isLoading={isDeleting}
+            />
+
+            <ConfirmationModal
+                isOpen={!!statusChangeTarget}
+                onClose={() => setStatusChangeTarget(null)}
+                onConfirm={confirmStatusChange}
+                title={`Mark "${statusChangeTarget?.event.title ?? ''}" as ${statusChangeTarget ? statusLabel(t, statusChangeTarget.status) : ''}?`}
+                description="This is a terminal lifecycle change — the event will stop accepting new sales."
+                confirmText="Confirm"
+                variant="warning"
+                isLoading={isChangingStatus}
+            />
         </div>
     );
 }

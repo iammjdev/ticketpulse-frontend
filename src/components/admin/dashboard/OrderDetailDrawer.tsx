@@ -1,11 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Mail, Calendar, MapPin, Ticket as TicketIcon, Hash } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { ShieldCheck, ShieldAlert, Mail, Calendar, MapPin, Ticket as TicketIcon, Hash, CreditCard, Ban, CheckCircle2, AlertCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import { formatBaht } from '@/lib/format';
+import { resendAdminOrderEmail, cancelAdminOrder, simulatePaymentWebhook, ApiError } from '@/lib/api';
 import type { AdminOrderRow, AdminOrderStatus } from '@/types/dashboard';
 
 const STATUS_TONE: Record<AdminOrderStatus, BadgeTone> = {
@@ -23,17 +27,64 @@ function formatDateTime(iso: string) {
 interface OrderDetailDrawerProps {
     order: AdminOrderRow | null;
     onClose: () => void;
-    /** Applies a manual status override. Mock/local-only today — the real gate flow already
-     * runs through `verifyTicketScan`, and email resends through `resendTicketEmail`
-     * (see src/lib/api.ts); this wires the same admin-override intent until an
-     * `/api/v1/admin/orders/:id` endpoint exists to back it. */
-    onStatusChange: (orderId: string, status: AdminOrderStatus) => void;
+    /** Patches the row in the parent table's local state after a real API action succeeds. */
+    onOrderUpdated: (orderId: string, patch: Partial<AdminOrderRow>) => void;
 }
 
-export default function OrderDetailDrawer({ order, onClose, onStatusChange }: OrderDetailDrawerProps) {
-    const [emailSent, setEmailSent] = useState(false);
+export default function OrderDetailDrawer({ order, onClose, onOrderUpdated }: OrderDetailDrawerProps) {
+    const [isResending, setIsResending] = useState(false);
+    const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
+    const [isCancelling, setIsCancelling] = useState(false);
+    const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+    const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     if (!order) return null;
+
+    const notify = (type: 'success' | 'error', message: string) => {
+        setNotice({ type, message });
+        setTimeout(() => setNotice(null), 4000);
+    };
+
+    const handleResendEmail = async () => {
+        setIsResending(true);
+        try {
+            await resendAdminOrderEmail(order.id);
+            notify('success', 'E-ticket email resend queued.');
+        } catch (err) {
+            notify('error', err instanceof ApiError ? err.message : 'Failed to resend email.');
+        } finally {
+            setIsResending(false);
+        }
+    };
+
+    const handleConfirmPayment = async () => {
+        setIsConfirmingPayment(true);
+        try {
+            const res = await simulatePaymentWebhook(order.id);
+            onOrderUpdated(order.id, { status: res.status });
+            notify('success', 'Payment confirmed — order marked as paid.');
+        } catch (err) {
+            notify('error', err instanceof ApiError ? err.message : 'Failed to confirm payment.');
+        } finally {
+            setIsConfirmingPayment(false);
+        }
+    };
+
+    const handleCancelOrder = async () => {
+        setIsCancelling(true);
+        try {
+            const res = await cancelAdminOrder(order.id);
+            onOrderUpdated(order.id, { status: res.status });
+            notify('success', 'Order cancelled — zone stock released back to inventory.');
+        } catch (err) {
+            notify('error', err instanceof ApiError ? err.message : 'Failed to cancel order.');
+        } finally {
+            setIsCancelling(false);
+            setCancelConfirmOpen(false);
+        }
+    };
+
+    const showQr = order.status === 'COMPLETED' || order.status === 'CHECKED_IN';
 
     return (
         <Modal open={!!order} onClose={onClose} variant="drawer" title={`Order #${order.id.slice(0, 8)}`} labelledBy="order-detail-title">
@@ -80,55 +131,66 @@ export default function OrderDetailDrawer({ order, onClose, onStatusChange }: Or
                     )}
                 </div>
 
-                <div className="rounded-2xl border border-line bg-surface p-4 space-y-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                        <Hash className="h-3.5 w-3.5" />
-                        HMAC QR Signature
-                    </span>
-                    <code className="block break-all rounded-lg bg-surface-alt px-2.5 py-2 font-mono text-[10px] text-muted">{order.signature}</code>
-                    <span
-                        className={
-                            order.signatureValid
-                                ? 'inline-flex items-center gap-1.5 text-xs font-semibold text-success'
-                                : 'inline-flex items-center gap-1.5 text-xs font-semibold text-danger'
-                        }
+                {showQr && (
+                    <div className="rounded-2xl border border-line bg-surface p-4 space-y-3 text-center">
+                        <span className="flex items-center justify-center gap-1.5 text-xs font-bold text-ink">
+                            <Hash className="h-3.5 w-3.5" />
+                            E-Ticket QR Preview
+                        </span>
+                        <div className="mx-auto flex h-36 w-36 items-center justify-center rounded-2xl bg-white p-2.5">
+                            <QRCodeSVG value={JSON.stringify({ ticket_id: order.id, sig: order.signature, ts: Date.now() })} size={128} level="M" />
+                        </div>
+                        <code className="block break-all rounded-lg bg-surface-alt px-2.5 py-2 font-mono text-[10px] text-muted">{order.signature}</code>
+                        <span
+                            className={
+                                order.signatureValid
+                                    ? 'inline-flex items-center gap-1.5 text-xs font-semibold text-success'
+                                    : 'inline-flex items-center gap-1.5 text-xs font-semibold text-danger'
+                            }
+                        >
+                            {order.signatureValid ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
+                            {order.signatureValid ? 'Signature verified' : 'Signature mismatch — do not admit'}
+                        </span>
+                    </div>
+                )}
+
+                {notice && (
+                    <div
+                        role="alert"
+                        className={cn(
+                            'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold',
+                            notice.type === 'success' ? 'bg-success/10 border-success/30 text-success' : 'bg-danger/10 border-danger/30 text-danger'
+                        )}
                     >
-                        {order.signatureValid ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
-                        {order.signatureValid ? 'Signature verified' : 'Signature mismatch — do not admit'}
-                    </span>
-                </div>
+                        {notice.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
+                        <span>{notice.message}</span>
+                    </div>
+                )}
 
                 <div className="space-y-2">
-                    <span className="block text-[10px] font-bold uppercase tracking-wide text-muted">Manual overrides</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-muted">Actions</span>
                     <div className="flex flex-wrap gap-2">
                         {order.status === 'PENDING' && (
-                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'COMPLETED')}>
-                                Mark as Paid
+                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={handleConfirmPayment} isLoading={isConfirmingPayment}>
+                                <CreditCard className="h-3.5 w-3.5" />
+                                Confirm Payment
                             </Button>
                         )}
                         {order.status === 'COMPLETED' && (
-                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'CHECKED_IN')}>
-                                Check In Manually
-                            </Button>
-                        )}
-                        {order.status === 'CHECKED_IN' && (
-                            <Button variant="secondary" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'COMPLETED')}>
-                                Reverse Check-in
-                            </Button>
-                        )}
-                        {(order.status === 'COMPLETED' || order.status === 'PENDING') && (
-                            <Button variant="danger" className="text-xs px-3 py-2" onClick={() => onStatusChange(order.id, 'CANCELLED')}>
-                                Cancel Order
-                            </Button>
-                        )}
-                        {(order.status === 'COMPLETED' || order.status === 'CHECKED_IN') && (
                             <Button
                                 variant="ghost"
                                 className="text-xs px-3 py-2 border border-line"
-                                disabled={emailSent}
-                                onClick={() => setEmailSent(true)}
+                                onClick={handleResendEmail}
+                                isLoading={isResending}
                             >
-                                {emailSent ? 'Email resent' : 'Resend Ticket Email'}
+                                <Mail className="h-3.5 w-3.5" />
+                                Resend E-Ticket Email
+                            </Button>
+                        )}
+                        {(order.status === 'PENDING' || order.status === 'COMPLETED') && (
+                            <Button variant="danger" className="text-xs px-3 py-2" onClick={() => setCancelConfirmOpen(true)}>
+                                <Ban className="h-3.5 w-3.5" />
+                                Cancel & Refund Order
                             </Button>
                         )}
                     </div>
@@ -136,9 +198,20 @@ export default function OrderDetailDrawer({ order, onClose, onStatusChange }: Or
 
                 <div className="flex items-center gap-1.5 text-[10px] text-muted">
                     <MapPin className="h-3 w-3" />
-                    Overrides apply locally to this session&apos;s mock data until an admin orders API is wired up.
+                    Actions call the real admin orders API and take effect immediately.
                 </div>
             </div>
+
+            <ConfirmationModal
+                isOpen={cancelConfirmOpen}
+                onClose={() => setCancelConfirmOpen(false)}
+                onConfirm={handleCancelOrder}
+                title={`Cancel order #${order.id.slice(0, 8)}?`}
+                description="Releases the reserved zone stock back to inventory. This cannot be undone."
+                confirmText="Cancel Order"
+                variant="danger"
+                isLoading={isCancelling}
+            />
         </Modal>
     );
 }

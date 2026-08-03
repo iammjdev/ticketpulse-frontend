@@ -4,17 +4,21 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ExternalLink, Settings, LogOut, ChevronDown, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Settings, LogOut, ChevronDown, ShieldCheck, Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useDictionary } from '@/store/useLanguageStore';
+import { useDictionary, useLanguageStore } from '@/store/useLanguageStore';
+import { useThemeStore } from '@/store/useThemeStore';
+import type { Lang } from '@/lib/i18n/dictionary';
 import Badge from '@/components/ui/Badge';
 
 export default function AdminProfileDropdown() {
     const [open, setOpen] = useState(false);
     const router = useRouter();
     const { user, logout } = useAuthStore();
-    const { t } = useDictionary();
+    const { theme, toggleTheme } = useThemeStore();
+    const { t, lang } = useDictionary();
+    const setLanguage = useLanguageStore((s) => s.setLanguage);
 
     if (!user) return null;
 
@@ -35,7 +39,6 @@ export default function AdminProfileDropdown() {
             >
                 <span className="relative shrink-0">
                     <Image src={user.avatar} alt={user.name} width={30} height={30} className="rounded-full object-cover ring-2 ring-surface" unoptimized />
-                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-surface animate-pulse" />
                 </span>
                 <span className="hidden sm:flex flex-col items-start leading-tight">
                     <span className="text-xs font-semibold text-ink max-w-[8rem] truncate">{user.name}</span>
@@ -80,6 +83,39 @@ export default function AdminProfileDropdown() {
                                 <Settings className="h-4 w-4 text-primary shrink-0" />
                                 {t.admin.header.systemSettings}
                             </Link>
+                        </div>
+
+                        <div className="pt-2 mt-1 border-t border-line space-y-1.5">
+                            <div className="flex items-center justify-between px-2.5 py-1.5">
+                                <span className="text-xs text-muted font-medium">{t.navbar.theme}</span>
+                                <button
+                                    type="button"
+                                    onClick={toggleTheme}
+                                    aria-label="Toggle theme"
+                                    className="grid place-items-center h-8 w-8 rounded-full text-muted hover:text-ink hover:bg-surface-alt transition-colors"
+                                >
+                                    {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                                </button>
+                            </div>
+                            <div className="flex items-center justify-between px-2.5 py-1.5">
+                                <span className="text-xs text-muted font-medium">{t.navbar.language}</span>
+                                <div className="flex items-center rounded-full border border-line bg-surface p-0.5 text-[11px] font-bold">
+                                    {(['en', 'th'] as Lang[]).map((code) => (
+                                        <button
+                                            key={code}
+                                            type="button"
+                                            onClick={() => setLanguage(code)}
+                                            aria-pressed={lang === code}
+                                            className={cn(
+                                                'px-2 py-1 rounded-full uppercase transition-colors',
+                                                lang === code ? 'bg-primary text-white' : 'text-muted hover:text-ink'
+                                            )}
+                                        >
+                                            {code}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
 
                         <button

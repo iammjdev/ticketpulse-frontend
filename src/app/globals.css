@@ -113,3 +113,56 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Branded scrollbars — replaces the default browser chrome everywhere (table shells,
+   modal/drawer bodies, sidebar, overflow containers). .tp-scroll-rail keeps its own
+   hidden-scrollbar behavior via higher selector specificity below. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--tp-border) var(--tp-surface-hover);
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--tp-surface-hover);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--tp-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--tp-accent-purple);
+}
+
+/* Strip native browser chrome from form controls. Checkbox/radio/range keep their native
+   appearance (styled via the accent-* utility classes instead). Per-component
+   focus:ring-2/focus:ring-primary Tailwind classes already cover most inputs — this is the
+   unified fallback for any control that doesn't set its own ring. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+select,
+textarea,
+button {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']):focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--tp-accent-purple);
+}
+
+/* Custom dropdown chevron — appearance:none above removes the native arrow entirely.
+   padding-right is !important because it must win over each select's own px-* utility class
+   (higher specificity) to keep the chevron from overlapping the selected option's text. */
+select:not([multiple]) {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'><path d='M1 1L5 5L9 1' stroke='%23a1a1aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.6rem;
+  padding-right: 1.5rem !important;
+}

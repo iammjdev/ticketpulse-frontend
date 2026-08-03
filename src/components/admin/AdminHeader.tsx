@@ -3,8 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldAlert, Server, Database, Cpu } from 'lucide-react';
 import { fetchAdminQueueStatus, fetchAdminSystemHealth, API_BASE_URL } from '@/lib/api';
-import ThemeToggle from './ThemeToggle';
-import LanguageToggle from './LanguageToggle';
 import AdminProfileDropdown from './AdminProfileDropdown';
 
 const POLL_INTERVAL_MS = 10000;
@@ -80,8 +78,6 @@ export default function AdminHeader() {
             </div>
 
             <div className="flex items-center gap-2">
-                <ThemeToggle />
-                <LanguageToggle />
                 <AdminProfileDropdown />
             </div>
         </header>

@@ -8,13 +8,15 @@ interface ModalProps {
     title: React.ReactNode;
     description?: React.ReactNode;
     icon?: React.ReactNode;
+    /** Overrides the icon badge's color classes (default: gold). */
+    iconClassName?: string;
     /** 'center' for a dialog card, 'drawer' for a right-side sliding panel. */
     variant?: 'center' | 'drawer';
     children: React.ReactNode;
     labelledBy: string;
 }
 
-export default function Modal({ open, onClose, title, description, icon, variant = 'center', children, labelledBy }: ModalProps) {
+export default function Modal({ open, onClose, title, description, icon, iconClassName, variant = 'center', children, labelledBy }: ModalProps) {
     if (!open) return null;
 
     if (variant === 'drawer') {
@@ -60,7 +62,7 @@ export default function Modal({ open, onClose, title, description, icon, variant
 
                 <div className={cn('flex items-center gap-3', !icon && 'pr-8')}>
                     {icon && (
-                        <span className="grid place-items-center h-11 w-11 rounded-2xl bg-gold/15 border border-gold/30 text-gold shrink-0">
+                        <span className={cn('grid place-items-center h-11 w-11 rounded-2xl border shrink-0', iconClassName ?? 'bg-gold/15 border-gold/30 text-gold')}>
                             {icon}
                         </span>
                     )}

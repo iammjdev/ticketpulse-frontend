@@ -19,6 +19,7 @@ import {
     type AdminQueueStatus,
 } from '@/lib/api';
 import Spinner from '@/components/ui/Spinner';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -30,6 +31,8 @@ export default function AdminQueueControllerPage() {
     const [isApplyingRate, setIsApplyingRate] = useState(false);
     const [isTogglingPause, setIsTogglingPause] = useState(false);
     const [isFlushing, setIsFlushing] = useState(false);
+    const [pauseConfirmOpen, setPauseConfirmOpen] = useState(false);
+    const [flushConfirmOpen, setFlushConfirmOpen] = useState(false);
     const [, startTransition] = useTransition();
     // True while the admin has an unsaved slider edit — guards the periodic poll below from
     // clobbering it with the last-applied server value before they click Apply.
@@ -76,7 +79,7 @@ export default function AdminQueueControllerPage() {
         }
     };
 
-    const toggleQueuePause = async () => {
+    const confirmToggleQueuePause = async () => {
         if (!status) return;
         setIsTogglingPause(true);
         try {
@@ -87,13 +90,11 @@ export default function AdminQueueControllerPage() {
             notify(err instanceof ApiError ? err.message : 'Failed to update pause state');
         } finally {
             setIsTogglingPause(false);
+            setPauseConfirmOpen(false);
         }
     };
 
-    const handleFlush = async () => {
-        if (!window.confirm('Flush every event\'s virtual queue? This drops all queued users and cannot be undone.')) {
-            return;
-        }
+    const confirmFlush = async () => {
         setIsFlushing(true);
         try {
             const res = await flushAdminQueue();
@@ -103,6 +104,7 @@ export default function AdminQueueControllerPage() {
             notify(err instanceof ApiError ? err.message : 'Failed to flush queues');
         } finally {
             setIsFlushing(false);
+            setFlushConfirmOpen(false);
         }
     };
 
@@ -197,7 +199,7 @@ export default function AdminQueueControllerPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button
-                            onClick={toggleQueuePause}
+                            onClick={() => setPauseConfirmOpen(true)}
                             disabled={isTogglingPause}
                             className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-center space-x-2 border transition disabled:opacity-50 ${
                                 isPaused
@@ -210,7 +212,7 @@ export default function AdminQueueControllerPage() {
                         </button>
 
                         <button
-                            onClick={handleFlush}
+                            onClick={() => setFlushConfirmOpen(true)}
                             disabled={isFlushing}
                             className="p-4 bg-danger/10 hover:bg-danger/20 border border-danger/40 text-danger rounded-2xl text-xs font-bold flex items-center justify-center space-x-2 transition disabled:opacity-50"
                         >
@@ -220,6 +222,32 @@ export default function AdminQueueControllerPage() {
                     </div>
                 </div>
             )}
+
+            <ConfirmationModal
+                isOpen={pauseConfirmOpen}
+                onClose={() => setPauseConfirmOpen(false)}
+                onConfirm={confirmToggleQueuePause}
+                title={isPaused ? 'Resume queue dispatch?' : 'Emergency pause queue dispatch?'}
+                description={
+                    isPaused
+                        ? 'Users will start being released from the virtual waiting room again immediately.'
+                        : 'Every event\'s virtual queue stops dispatching users to checkout immediately.'
+                }
+                confirmText={isPaused ? 'Resume Dispatch' : 'Pause Dispatch'}
+                variant={isPaused ? 'info' : 'danger'}
+                isLoading={isTogglingPause}
+            />
+
+            <ConfirmationModal
+                isOpen={flushConfirmOpen}
+                onClose={() => setFlushConfirmOpen(false)}
+                onConfirm={confirmFlush}
+                title="Flush every event's virtual queue?"
+                description="This drops all queued users across every event and cannot be undone."
+                confirmText="Flush All Queues"
+                variant="danger"
+                isLoading={isFlushing}
+            />
         </div>
     );
 }

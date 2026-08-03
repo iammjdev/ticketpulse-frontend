@@ -8,6 +8,8 @@ import type { Dictionary } from '@/lib/i18n/dictionary';
 import Badge, { type BadgeTone } from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import MoreActionsDropdown from '@/components/ui/MoreActionsDropdown';
 import { ADMIN_USER_ROLES } from '@/types/adminUsers';
 import type { AdminUserRole, AdminUserRow } from '@/types/adminUsers';
 
@@ -317,6 +319,10 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
     const [editingUser, setEditingUser] = useState<AdminUserRow | null>(null);
     const [createOpen, setCreateOpen] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<AdminUserRow | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [statusToggleTarget, setStatusToggleTarget] = useState<AdminUserRow | null>(null);
+    const [roleChangeTarget, setRoleChangeTarget] = useState<{ user: AdminUserRow; role: AdminUserRole } | null>(null);
 
     const filtered = useMemo(() => {
         if (!users) return [];
@@ -328,13 +334,26 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
         });
     }, [users, roleFilter, search]);
 
-    const handleDelete = async (user: AdminUserRow) => {
-        if (!window.confirm(`Delete ${user.fullName}? Their order and login history is kept, but they will no longer be able to log in.`)) {
-            return;
-        }
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
         setDeleteError(null);
-        const failure = await onDeleteUser(user.id);
+        const failure = await onDeleteUser(deleteTarget.id);
+        setIsDeleting(false);
         if (failure) setDeleteError(failure);
+        setDeleteTarget(null);
+    };
+
+    const confirmStatusToggle = () => {
+        if (!statusToggleTarget) return;
+        onStatusToggle(statusToggleTarget.id);
+        setStatusToggleTarget(null);
+    };
+
+    const confirmRoleChange = () => {
+        if (!roleChangeTarget) return;
+        onRoleChange(roleChangeTarget.user.id, roleChangeTarget.role);
+        setRoleChangeTarget(null);
     };
 
     return (
@@ -401,7 +420,7 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
                 </div>
             ) : (
                 <div className="overflow-x-auto rounded-xl border border-line">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full min-w-[760px] text-left text-xs">
                         <thead className="bg-surface text-[10px] uppercase tracking-wide text-muted">
                             <tr>
                                 <th className="px-3 py-2 font-semibold">{t.admin.users.columnUser}</th>
@@ -425,7 +444,10 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
                                     <td className="px-3 py-2.5">
                                         <select
                                             value={user.role}
-                                            onChange={(e) => onRoleChange(user.id, e.target.value as AdminUserRole)}
+                                            onChange={(e) => {
+                                                const role = e.target.value as AdminUserRole;
+                                                if (role !== user.role) setRoleChangeTarget({ user, role });
+                                            }}
                                             className={cn(
                                                 'rounded-lg border bg-surface px-2 py-1 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-primary/30',
                                                 ROLE_TONE[user.role] === 'danger' ? 'border-danger/30 text-danger' : ROLE_TONE[user.role] === 'gold' ? 'border-gold/30 text-gold' : 'border-line text-ink'
@@ -441,11 +463,7 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
                                     <td className="px-3 py-2.5">
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                if (window.confirm(`${user.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'} ${user.fullName}?`)) {
-                                                    onStatusToggle(user.id);
-                                                }
-                                            }}
+                                            onClick={() => setStatusToggleTarget(user)}
                                             className={cn(
                                                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide border transition',
                                                 user.status === 'ACTIVE'
@@ -458,34 +476,17 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
                                         </button>
                                     </td>
                                     <td className="px-3 py-2.5 font-mono text-muted whitespace-nowrap">{formatDate(user.lastLoginAt)}</td>
-                                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                                        <button
-                                            type="button"
-                                            onClick={() => setAuditUser(user)}
-                                            className="p-2 rounded-lg text-muted hover:text-primary hover:bg-primary/10 transition"
-                                            aria-label={`View audit log for ${user.fullName}`}
-                                            title={t.admin.users.auditLog}
-                                        >
-                                            <History className="w-3.5 h-3.5" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditingUser(user)}
-                                            className="p-2 rounded-lg text-muted hover:text-primary hover:bg-primary/10 transition"
-                                            aria-label={`Edit ${user.fullName}`}
-                                            title="Edit user"
-                                        >
-                                            <Pencil className="w-3.5 h-3.5" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDelete(user)}
-                                            className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition"
-                                            aria-label={`Delete ${user.fullName}`}
-                                            title="Delete user"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
+                                    <td className="px-3 py-2.5">
+                                        <div className="flex justify-end">
+                                            <MoreActionsDropdown
+                                                ariaLabel={`Actions for ${user.fullName}`}
+                                                items={[
+                                                    { label: t.admin.users.auditLog, icon: <History />, onClick: () => setAuditUser(user) },
+                                                    { label: 'Edit user', icon: <Pencil />, onClick: () => setEditingUser(user) },
+                                                    { label: 'Delete user', icon: <Trash2 />, tone: 'danger', onClick: () => setDeleteTarget(user) },
+                                                ]}
+                                            />
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -497,6 +498,45 @@ export default function UserTable({ users, onRoleChange, onStatusToggle, onCreat
             <AuditLogDrawer user={auditUser} onClose={() => setAuditUser(null)} />
             <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} onSubmit={onCreateUser} />
             <EditUserDrawer user={editingUser} onClose={() => setEditingUser(null)} onSubmit={onEditUser} />
+
+            <ConfirmationModal
+                isOpen={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title={`Delete ${deleteTarget?.fullName ?? ''}?`}
+                description="Their order and login history is kept, but they will no longer be able to log in."
+                confirmText="Delete User"
+                variant="danger"
+                isLoading={isDeleting}
+            />
+
+            <ConfirmationModal
+                isOpen={!!statusToggleTarget}
+                onClose={() => setStatusToggleTarget(null)}
+                onConfirm={confirmStatusToggle}
+                title={`${statusToggleTarget?.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'} ${statusToggleTarget?.fullName ?? ''}?`}
+                description={
+                    statusToggleTarget?.status === 'ACTIVE'
+                        ? 'They will be immediately signed out and unable to log back in until reactivated.'
+                        : 'They will regain full account access immediately.'
+                }
+                confirmText={statusToggleTarget?.status === 'ACTIVE' ? 'Suspend Account' : 'Reactivate Account'}
+                variant="warning"
+            />
+
+            <ConfirmationModal
+                isOpen={!!roleChangeTarget}
+                onClose={() => setRoleChangeTarget(null)}
+                onConfirm={confirmRoleChange}
+                title={`Change ${roleChangeTarget?.user.fullName ?? ''}'s role?`}
+                description={
+                    roleChangeTarget
+                        ? `This grants ${roleChangeTarget.user.fullName} ${t.admin.users[ROLE_LABEL_KEY[roleChangeTarget.role]]} permissions.`
+                        : undefined
+                }
+                confirmText="Change Role"
+                variant="warning"
+            />
         </div>
     );
 }

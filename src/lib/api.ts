@@ -554,18 +554,44 @@ export interface AdminOrderListResponse {
 
 export interface FetchAdminOrdersParams {
     status?: OrderStatus;
+    /** Matches against order id, customer email, customer name, or event title. */
+    search?: string;
+    /** Inclusive, YYYY-MM-DD. */
+    startDate?: string;
+    /** Inclusive, YYYY-MM-DD. */
+    endDate?: string;
     page?: number;
     limit?: number;
 }
 
-/** Fetches every order platform-wide, optionally filtered by status, paginated. ADMIN only. */
+/** Fetches every order platform-wide, optionally filtered by status/search/date range,
+ * paginated. ADMIN only. */
 export function fetchAdminOrders(params: FetchAdminOrdersParams = {}) {
     const qs = new URLSearchParams();
     if (params.status) qs.set('status', params.status);
+    if (params.search) qs.set('search', params.search);
+    if (params.startDate) qs.set('start_date', params.startDate);
+    if (params.endDate) qs.set('end_date', params.endDate);
     if (params.page) qs.set('page', String(params.page));
     if (params.limit) qs.set('limit', String(params.limit));
     const s = qs.toString();
     return apiFetch<AdminOrderListResponse>(`/api/v1/admin/orders${s ? `?${s}` : ''}`);
+}
+
+/** Re-triggers the e-ticket confirmation email for a PAID order, from the admin orders
+ * console. Same effect as resendTicketEmail, but through the admin-scoped route. ADMIN only. */
+export function resendAdminOrderEmail(orderId: string) {
+    return apiFetch<{ message: string; order_id: string }>(`/api/v1/admin/orders/${orderId}/resend-email`, {
+        method: 'POST',
+    });
+}
+
+/** Cancels a PENDING or COMPLETED order and releases its reserved zone stock back to Redis.
+ * A CHECKED_IN, already-CANCELLED, or EXPIRED order returns 409. ADMIN only. */
+export function cancelAdminOrder(orderId: string) {
+    return apiFetch<{ order_id: string; status: OrderStatus }>(`/api/v1/admin/orders/${orderId}/cancel`, {
+        method: 'POST',
+    });
 }
 
 /** Shape returned by the admin queue control endpoints — real Redis-backed values, not
