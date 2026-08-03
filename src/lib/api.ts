@@ -201,6 +201,7 @@ export interface EventDetail {
     title: string;
     description: string;
     banner_url: string;
+    description_rich: string;
     event_date: string;
     status: EventStatus;
     requires_id_verification: boolean;
@@ -235,6 +236,7 @@ export interface CreateEventPayload {
     title: string;
     description: string;
     banner_url: string;
+    description_rich: string;
     event_date: string;
     status: EventStatus;
     zones: CreateEventZonePayload[];
@@ -253,6 +255,7 @@ export interface UpdateEventMetadataPayload {
     title: string;
     description: string;
     banner_url: string;
+    description_rich: string;
     event_date: string;
     requires_id_verification: boolean;
 }
