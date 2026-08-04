@@ -186,6 +186,8 @@ export interface Dictionary {
             payments: string;
             collapse: string;
             expand: string;
+            categories: string;
+            venues: string;
         };
         header: {
             exitBackstage: string;
@@ -218,6 +220,14 @@ export interface Dictionary {
             statusPreWaiting: string;
             statusLive: string;
             statusEnded: string;
+        };
+        categories: {
+            title: string;
+            subtitle: string;
+        };
+        venues: {
+            title: string;
+            subtitle: string;
         };
         users: {
             title: string;
@@ -429,6 +439,8 @@ const en: Dictionary = {
             payments: 'Payment Simulator',
             collapse: 'Collapse sidebar',
             expand: 'Expand sidebar',
+            categories: 'Categories',
+            venues: 'Venues',
         },
         header: {
             exitBackstage: 'Exit Backstage',
@@ -461,6 +473,14 @@ const en: Dictionary = {
             statusPreWaiting: 'Pre-Waiting',
             statusLive: 'Live',
             statusEnded: 'Ended',
+        },
+        categories: {
+            title: 'Category Management',
+            subtitle: 'Create, rename, and remove event categories',
+        },
+        venues: {
+            title: 'Venue Management',
+            subtitle: 'Manage venue details, capacity, and locations',
         },
         users: {
             title: 'User & RBAC Management',
@@ -672,6 +692,8 @@ const th: Dictionary = {
             payments: 'จำลองการชำระเงิน',
             collapse: 'ย่อแถบเมนู',
             expand: 'ขยายแถบเมนู',
+            categories: 'หมวดหมู่',
+            venues: 'สถานที่จัดงาน',
         },
         header: {
             exitBackstage: 'ออกจากหลังบ้าน',
@@ -704,6 +726,14 @@ const th: Dictionary = {
             statusPreWaiting: 'รอเปิดจำหน่าย',
             statusLive: 'กำลังจำหน่าย',
             statusEnded: 'สิ้นสุดแล้ว',
+        },
+        categories: {
+            title: 'จัดการหมวดหมู่',
+            subtitle: 'สร้าง แก้ไข และลบหมวดหมู่กิจกรรม',
+        },
+        venues: {
+            title: 'จัดการสถานที่จัดงาน',
+            subtitle: 'จัดการรายละเอียด ความจุ และที่ตั้งของสถานที่จัดงาน',
         },
         users: {
             title: 'จัดการผู้ใช้งานและสิทธิ์',
