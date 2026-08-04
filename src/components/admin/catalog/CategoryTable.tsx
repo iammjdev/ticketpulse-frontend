@@ -139,6 +139,7 @@ export default function CategoryTable({
                             type="button"
                             disabled={page <= 1}
                             onClick={() => onPageChange(page - 1)}
+                            aria-label="Previous page"
                             className="grid place-items-center h-7 w-7 rounded-lg border border-line text-muted hover:text-ink hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed transition"
                         >
                             <ChevronLeft className="h-3.5 w-3.5" />
@@ -147,6 +148,7 @@ export default function CategoryTable({
                             type="button"
                             disabled={page >= totalPages}
                             onClick={() => onPageChange(page + 1)}
+                            aria-label="Next page"
                             className="grid place-items-center h-7 w-7 rounded-lg border border-line text-muted hover:text-ink hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed transition"
                         >
                             <ChevronRight className="h-3.5 w-3.5" />
