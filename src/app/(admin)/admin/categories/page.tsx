@@ -18,28 +18,24 @@ export default function AdminCategoriesPage() {
     const [categories, setCategories] = useState<Category[] | null>(null);
     const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
-    const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
+    // Single source of truth for the actual fetch params (search + page), updated atomically
+    // so a search change and its page-1 reset always land in the same state update — never as
+    // two separate effects that could fetch with a stale page number before the reset lands.
+    const [query, setQuery] = useState({ search: '', page: 1 });
     const [error, setError] = useState<string | null>(null);
 
-    // Debounce the search box so every keystroke doesn't fire a request — 300ms matches
-    // typical human typing pauses without feeling laggy.
     useEffect(() => {
-        const id = setTimeout(() => setDebouncedSearch(search), 300);
+        const id = setTimeout(() => {
+            setQuery((prev) => (prev.search === search ? prev : { search, page: 1 }));
+        }, 300);
         return () => clearTimeout(id);
     }, [search]);
-
-    // A new search term invalidates the current page number (e.g. page 3 of an unfiltered
-    // list may not exist once filtered) — always reset to page 1 on search change.
-    useEffect(() => {
-        setPage(1);
-    }, [debouncedSearch]);
 
     const loadCategories = useCallback(() => {
         (async () => {
             try {
-                const res = await fetchAdminCategories({ search: debouncedSearch, page, limit: PAGE_LIMIT });
+                const res = await fetchAdminCategories({ search: query.search, page: query.page, limit: PAGE_LIMIT });
                 setCategories(res.categories);
                 setTotal(res.total);
                 setTotalPages(Math.max(1, res.total_pages));
@@ -49,7 +45,7 @@ export default function AdminCategoriesPage() {
                 setError('Failed to load categories. Check that the backend API is running.');
             }
         })();
-    }, [debouncedSearch, page]);
+    }, [query]);
 
     useEffect(() => {
         loadCategories();
@@ -84,11 +80,11 @@ export default function AdminCategoriesPage() {
             <CategoryTable
                 categories={categories}
                 total={total}
-                page={page}
+                page={query.page}
                 totalPages={totalPages}
                 search={search}
                 onSearchChange={setSearch}
-                onPageChange={setPage}
+                onPageChange={(p) => setQuery((prev) => ({ ...prev, page: p }))}
                 onDeleteCategory={handleDeleteCategory}
                 onSaved={loadCategories}
             />
