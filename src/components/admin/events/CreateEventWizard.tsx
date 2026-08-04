@@ -13,7 +13,7 @@ import RichContentEditor from '@/components/admin/events/RichContentEditor';
 import { EMPTY_RICH_CONTENT, serializeRichContent, type RichContentDraft } from '@/lib/richContent';
 import AsyncCombobox, { type AsyncComboboxOption } from '@/components/ui/AsyncCombobox';
 import CategoryModal from '@/components/admin/catalog/CategoryModal';
-import QuickCreateVenueModal from '@/components/admin/catalog/QuickCreateVenueModal';
+import VenueModal from '@/components/admin/catalog/VenueModal';
 
 const STEPS = [
     { id: 1, label: 'Details' },
@@ -376,7 +376,7 @@ export default function CreateEventWizard() {
                     setCategoryOption(option);
                 }}
             />
-            <QuickCreateVenueModal
+            <VenueModal
                 open={venueQuickCreateOpen}
                 initialName={venueQuickCreateQuery}
                 onClose={() => setVenueQuickCreateOpen(false)}

@@ -21,7 +21,7 @@ import type { AdminEventRow } from '@/types/adminEvents';
 import type { EventStatus } from '@/lib/api';
 import AsyncCombobox, { type AsyncComboboxOption } from '@/components/ui/AsyncCombobox';
 import CategoryModal from '@/components/admin/catalog/CategoryModal';
-import QuickCreateVenueModal from '@/components/admin/catalog/QuickCreateVenueModal';
+import VenueModal from '@/components/admin/catalog/VenueModal';
 
 const STATUS_TONE: Record<EventStatus, BadgeTone> = {
     UPCOMING: 'primary',
@@ -384,7 +384,7 @@ function EditEventModal({
                     setCategoryOption(option);
                 }}
             />
-            <QuickCreateVenueModal
+            <VenueModal
                 open={venueQuickCreateOpen}
                 initialName={venueQuickCreateQuery}
                 onClose={() => setVenueQuickCreateOpen(false)}
