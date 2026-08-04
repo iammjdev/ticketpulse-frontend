@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import {
     LayoutDashboard,
     CalendarRange,
+    Tag,
+    MapPin,
     Receipt,
     Activity,
     Users,
@@ -27,6 +29,8 @@ export default function AdminSidebar() {
     const NAV_ITEMS = [
         { label: t.admin.sidebar.dashboard, href: '/admin/dashboard', icon: LayoutDashboard },
         { label: t.admin.sidebar.events, href: '/admin/events', icon: CalendarRange },
+        { label: t.admin.sidebar.categories, href: '/admin/categories', icon: Tag },
+        { label: t.admin.sidebar.venues, href: '/admin/venues', icon: MapPin },
         { label: t.admin.sidebar.orders, href: '/admin/orders', icon: Receipt },
         { label: t.admin.sidebar.queue, href: '/admin/queue', icon: Activity },
         { label: t.admin.sidebar.users, href: '/admin/users', icon: Users },
