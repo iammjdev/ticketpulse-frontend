@@ -36,9 +36,14 @@ export default function AdminVenuesPage() {
         (async () => {
             try {
                 const res = await fetchAdminVenues({ search: query.search, page: query.page, limit: PAGE_LIMIT });
+                const pages = Math.max(1, res.total_pages);
+                if (query.page > pages) {
+                    setQuery((prev) => ({ ...prev, page: pages }));
+                    return;
+                }
                 setVenues(res.venues);
                 setTotal(res.total);
-                setTotalPages(Math.max(1, res.total_pages));
+                setTotalPages(pages);
                 setError(null);
             } catch {
                 setVenues([]);

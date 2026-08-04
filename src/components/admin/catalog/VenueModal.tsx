@@ -43,15 +43,27 @@ export default function VenueModal({ open, venue = null, initialName = '', onClo
         e.preventDefault();
         const trimmedName = name.trim();
         const trimmedAddress = address.trim();
+        const trimmedCity = city.trim();
+        const trimmedMapUrl = mapUrl.trim();
         const parsedCapacity = parseInt(capacity, 10);
         if (!trimmedName || !trimmedAddress || !Number.isFinite(parsedCapacity) || parsedCapacity <= 0) {
             setError('Name, address, and a positive capacity are required.');
             return;
         }
+        if (isEditing) {
+            if (venue!.city && !trimmedCity) {
+                setError("City can't be cleared once set — enter a new value instead of removing it.");
+                return;
+            }
+            if (venue!.map_url && !trimmedMapUrl) {
+                setError("Map URL can't be cleared once set — enter a new value instead of removing it.");
+                return;
+            }
+        }
         setSubmitting(true);
         setError(null);
         try {
-            const payload = { name: trimmedName, address: trimmedAddress, city, capacity: parsedCapacity, map_url: mapUrl };
+            const payload = { name: trimmedName, address: trimmedAddress, city: trimmedCity, capacity: parsedCapacity, map_url: trimmedMapUrl };
             const res = isEditing ? await updateAdminVenue(venue!.id, payload) : await createAdminVenue(payload);
             onCreated({ id: res.venue.id, label: res.venue.name, sublabel: res.venue.city || res.venue.location });
             onClose();

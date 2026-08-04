@@ -36,9 +36,14 @@ export default function AdminCategoriesPage() {
         (async () => {
             try {
                 const res = await fetchAdminCategories({ search: query.search, page: query.page, limit: PAGE_LIMIT });
+                const pages = Math.max(1, res.total_pages);
+                if (query.page > pages) {
+                    setQuery((prev) => ({ ...prev, page: pages }));
+                    return;
+                }
                 setCategories(res.categories);
                 setTotal(res.total);
-                setTotalPages(Math.max(1, res.total_pages));
+                setTotalPages(pages);
                 setError(null);
             } catch {
                 setCategories([]);
