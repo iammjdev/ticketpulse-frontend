@@ -20,7 +20,7 @@ import { toast } from '@/store/useToastStore';
 import type { AdminEventRow } from '@/types/adminEvents';
 import type { EventStatus } from '@/lib/api';
 import AsyncCombobox, { type AsyncComboboxOption } from '@/components/ui/AsyncCombobox';
-import QuickCreateCategoryModal from '@/components/admin/catalog/QuickCreateCategoryModal';
+import CategoryModal from '@/components/admin/catalog/CategoryModal';
 import QuickCreateVenueModal from '@/components/admin/catalog/QuickCreateVenueModal';
 
 const STATUS_TONE: Record<EventStatus, BadgeTone> = {
@@ -375,7 +375,7 @@ function EditEventModal({
                     </Button>
                 </form>
             )}
-            <QuickCreateCategoryModal
+            <CategoryModal
                 open={categoryQuickCreateOpen}
                 initialName={categoryQuickCreateQuery}
                 onClose={() => setCategoryQuickCreateOpen(false)}
