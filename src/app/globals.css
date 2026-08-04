@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* Dark-mode-forced entertainment-portal palette (Eventpop/Ticketmaster-style).
    :root IS the dark theme now — light lives only behind [data-theme="light"]

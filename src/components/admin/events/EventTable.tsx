@@ -15,6 +15,7 @@ import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import MoreActionsDropdown from '@/components/ui/MoreActionsDropdown';
 import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
 import RichContentEditor from '@/components/admin/events/RichContentEditor';
+import EventStructuredContentEditor from '@/components/admin/events/EventStructuredContentEditor';
 import { EMPTY_RICH_CONTENT, draftFromParsed, parseRichContent, serializeRichContent, type RichContentDraft } from '@/lib/richContent';
 import { toast } from '@/store/useToastStore';
 import type { AdminEventRow } from '@/types/adminEvents';
@@ -365,8 +366,16 @@ function EditEventModal({
                             <ChevronDown className={cn('w-4 h-4 text-muted transition-transform', richContentOpen && 'rotate-180')} />
                         </button>
                         {richContentOpen && (
-                            <div className="p-3 border-t border-line bg-surface">
-                                <RichContentEditor value={richContent} onChange={setRichContent} />
+                            <div className="p-3 border-t border-line bg-surface space-y-4">
+                                <div>
+                                    <span className="text-xs font-semibold text-ink block mb-1.5">Overview</span>
+                                    <RichContentEditor
+                                        value={richContent.overview}
+                                        onChange={(html) => setRichContent((prev) => ({ ...prev, overview: html }))}
+                                        placeholder="Deep-dive event overview shown on the client Overview tab…"
+                                    />
+                                </div>
+                                <EventStructuredContentEditor value={richContent} onChange={setRichContent} />
                             </div>
                         )}
                     </div>

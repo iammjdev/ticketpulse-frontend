@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronLeft, ChevronRight, Plus, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, Trash2, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createAdminEvent, fetchAdminCategories, fetchAdminVenues, ApiError, type CreateEventPayload, type EventStatus } from '@/lib/api';
 import { type EventZoneDraft } from '@/types/adminEvents';
@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import ImagePreviewUploader from '@/components/ui/ImagePreviewUploader';
 import RichContentEditor from '@/components/admin/events/RichContentEditor';
+import EventStructuredContentEditor from '@/components/admin/events/EventStructuredContentEditor';
 import { EMPTY_RICH_CONTENT, serializeRichContent, type RichContentDraft } from '@/lib/richContent';
 import AsyncCombobox, { type AsyncComboboxOption } from '@/components/ui/AsyncCombobox';
 import CategoryModal from '@/components/admin/catalog/CategoryModal';
@@ -36,6 +37,7 @@ const labelClass = 'block text-xs font-semibold text-ink mb-1.5';
 
 export default function CreateEventWizard() {
     const router = useRouter();
+    const bodyRef = useRef<HTMLDivElement>(null);
     const [step, setStep] = useState(1);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
@@ -76,6 +78,10 @@ export default function CreateEventWizard() {
 
     const [zones, setZones] = useState<EventZoneDraft[]>(DEFAULT_ZONES);
     const [richContent, setRichContent] = useState<RichContentDraft>(EMPTY_RICH_CONTENT);
+
+    useEffect(() => {
+        bodyRef.current?.scrollTo({ top: 0 });
+    }, [step]);
 
     const step1Valid = title.trim().length > 0 && description.trim().length > 0;
     const step2Valid = !!venueId && eventDate.trim().length > 0;
@@ -148,31 +154,61 @@ export default function CreateEventWizard() {
     }
 
     return (
-        <div className="max-w-3xl mx-auto space-y-6">
-            <div className="flex items-center gap-2">
-                {STEPS.map((s, i) => (
-                    <React.Fragment key={s.id}>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className={cn(
-                                    'grid place-items-center h-7 w-7 rounded-full text-[11px] font-bold border shrink-0',
-                                    step === s.id
-                                        ? 'bg-primary text-white border-primary'
-                                        : step > s.id
-                                        ? 'bg-success/15 text-success border-success/30'
-                                        : 'bg-surface text-muted border-line'
-                                )}
-                            >
-                                {step > s.id ? <Check className="w-3.5 h-3.5" /> : s.id}
-                            </span>
-                            <span className={cn('text-xs font-semibold', step === s.id ? 'text-ink' : 'text-muted')}>{s.label}</span>
-                        </div>
-                        {i < STEPS.length - 1 && <div className="flex-1 h-px bg-line mx-2" />}
-                    </React.Fragment>
-                ))}
+        <div
+            className={cn(
+                'flex flex-col bg-surface-alt border-line shadow-2xl h-[100dvh] w-full overflow-hidden',
+                'fixed inset-0 z-[60]',
+                'md:static md:z-auto md:h-auto md:max-h-[90vh] md:w-[95vw] md:max-w-5xl md:mx-auto md:rounded-3xl md:border'
+            )}
+        >
+            <div className="mx-auto mt-2 mb-1 h-1.5 w-12 shrink-0 rounded-full bg-line md:hidden" />
+
+            <div className="flex-none flex items-center justify-between gap-3 border-b border-line bg-surface-alt/95 px-5 py-4 backdrop-blur md:px-8">
+                <div className="min-w-0">
+                    <h2 className="truncate text-sm font-black text-ink md:text-base">Create New Event</h2>
+                    <p className="mt-0.5 text-[11px] text-muted">
+                        Step {step} of {STEPS.length} &middot; {STEPS[step - 1].label}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => router.push('/admin/events')}
+                    aria-label="Close wizard"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-surface hover:text-ink md:h-9 md:w-9"
+                >
+                    <X className="h-4 w-4" />
+                </button>
             </div>
 
-            <div className="rounded-3xl border border-line bg-surface-alt p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex-none overflow-x-auto border-b border-line tp-scroll-rail">
+                <div className="flex min-w-max items-center gap-2 px-5 py-3 md:px-8">
+                    {STEPS.map((s, i) => (
+                        <React.Fragment key={s.id}>
+                            <div className="flex items-center gap-2">
+                                <span
+                                    className={cn(
+                                        'grid place-items-center h-7 w-7 rounded-full text-[11px] font-bold border shrink-0',
+                                        step === s.id
+                                            ? 'bg-primary text-white border-primary'
+                                            : step > s.id
+                                            ? 'bg-success/15 text-success border-success/30'
+                                            : 'bg-surface text-muted border-line'
+                                    )}
+                                >
+                                    {step > s.id ? <Check className="w-3.5 h-3.5" /> : s.id}
+                                </span>
+                                <span className={cn('hidden sm:inline text-xs font-semibold whitespace-nowrap', step === s.id ? 'text-ink' : 'text-muted')}>
+                                    {s.label}
+                                </span>
+                            </div>
+                            {i < STEPS.length - 1 && <div className="w-6 sm:w-10 h-px bg-line shrink-0" />}
+                        </React.Fragment>
+                    ))}
+                </div>
+            </div>
+
+            <div ref={bodyRef} className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 md:px-8 md:py-6">
+                <div className="space-y-5">
                 {step === 1 && (
                     <div className="space-y-4">
                         <div>
@@ -312,7 +348,7 @@ export default function CreateEventWizard() {
                                         type="button"
                                         onClick={() => removeZone(zone.localId)}
                                         disabled={zones.length <= 1}
-                                        className="p-2.5 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition disabled:opacity-30 disabled:pointer-events-none"
+                                        className="grid h-11 w-11 md:h-9 md:w-9 shrink-0 place-items-center rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition disabled:opacity-30 disabled:pointer-events-none"
                                         aria-label={`Remove ${zone.name || 'zone'}`}
                                     >
                                         <Trash2 className="w-4 h-4" />
@@ -323,7 +359,19 @@ export default function CreateEventWizard() {
                     </div>
                 )}
 
-                {step === 4 && <RichContentEditor value={richContent} onChange={setRichContent} />}
+                {step === 4 && (
+                    <div className="space-y-6">
+                        <div>
+                            <label className={labelClass}>Overview</label>
+                            <RichContentEditor
+                                value={richContent.overview}
+                                onChange={(html) => setRichContent((prev) => ({ ...prev, overview: html }))}
+                                placeholder="Deep-dive event overview shown on the client Overview tab…"
+                            />
+                        </div>
+                        <EventStructuredContentEditor value={richContent} onChange={setRichContent} />
+                    </div>
+                )}
 
                 {submitError && (
                     <div className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
@@ -331,39 +379,40 @@ export default function CreateEventWizard() {
                         <span>{submitError}</span>
                     </div>
                 )}
+                </div>
+            </div>
 
-                <div className="flex items-center justify-between pt-2">
-                    <Button
-                        variant="secondary"
-                        className="text-xs"
-                        disabled={step === 1}
-                        onClick={() => setStep((s) => Math.max(1, s - 1))}
-                    >
-                        <ChevronLeft className="w-4 h-4" />
-                        Back
-                    </Button>
+            <div className="flex-none flex items-center justify-between gap-2 border-t border-line bg-surface-alt/95 px-5 py-4 backdrop-blur md:px-8">
+                <Button
+                    variant="secondary"
+                    className="min-h-11 text-xs md:min-h-0"
+                    disabled={step === 1}
+                    onClick={() => setStep((s) => Math.max(1, s - 1))}
+                >
+                    <ChevronLeft className="w-4 h-4" />
+                    Back
+                </Button>
 
-                    <div className="flex items-center gap-2">
-                        {step === 3 && (
-                            <Button variant="secondary" className="text-xs" disabled={!step3Valid} isLoading={submitting} onClick={handleSubmit}>
-                                Create Event
-                            </Button>
-                        )}
-                        {step < 4 ? (
-                            <Button
-                                className="text-xs"
-                                disabled={(step === 1 && !step1Valid) || (step === 2 && !step2Valid) || (step === 3 && !step3Valid)}
-                                onClick={() => setStep((s) => Math.min(4, s + 1))}
-                            >
-                                {step === 3 ? 'Add Rich Content' : 'Next'}
-                                <ChevronRight className="w-4 h-4" />
-                            </Button>
-                        ) : (
-                            <Button className="text-xs" isLoading={submitting} onClick={handleSubmit}>
-                                Create Event
-                            </Button>
-                        )}
-                    </div>
+                <div className="flex items-center gap-2">
+                    {step === 3 && (
+                        <Button variant="secondary" className="min-h-11 text-xs md:min-h-0" disabled={!step3Valid} isLoading={submitting} onClick={handleSubmit}>
+                            Create Event
+                        </Button>
+                    )}
+                    {step < 4 ? (
+                        <Button
+                            className="min-h-11 text-xs md:min-h-0"
+                            disabled={(step === 1 && !step1Valid) || (step === 2 && !step2Valid) || (step === 3 && !step3Valid)}
+                            onClick={() => setStep((s) => Math.min(4, s + 1))}
+                        >
+                            {step === 3 ? 'Add Rich Content' : 'Next'}
+                            <ChevronRight className="w-4 h-4" />
+                        </Button>
+                    ) : (
+                        <Button className="min-h-11 text-xs md:min-h-0" isLoading={submitting} onClick={handleSubmit}>
+                            Create Event
+                        </Button>
+                    )}
                 </div>
             </div>
 

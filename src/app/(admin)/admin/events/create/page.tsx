@@ -8,7 +8,7 @@ import CreateEventWizard from '@/components/admin/events/CreateEventWizard';
 export default function CreateEventPage() {
     return (
         <div className="space-y-8">
-            <div>
+            <div className="hidden md:block">
                 <Link href="/admin/events" className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-ink transition mb-3">
                     <ChevronLeft className="w-3.5 h-3.5" />
                     Back to Events

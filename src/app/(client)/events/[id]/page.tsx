@@ -15,6 +15,7 @@ import {
     Mic2,
     HelpCircle,
 } from 'lucide-react';
+import DOMPurify from 'isomorphic-dompurify';
 import { fetchEventById, type EventDetail } from '@/lib/api';
 import { formatTHB } from '@/lib/events';
 import { parseRichContent, type RichContentParsed } from '@/lib/richContent';
@@ -151,7 +152,10 @@ export default function EventDetailPage() {
                                         </h3>
                                         {event.description && <p className="text-xs text-muted leading-relaxed">{event.description}</p>}
                                         {rich.overview && (
-                                            <p className="text-xs text-muted leading-relaxed whitespace-pre-line">{rich.overview}</p>
+                                            <div
+                                                className="prose prose-invert prose-purple prose-sm max-w-none prose-headings:font-bold prose-img:rounded-2xl prose-img:shadow-lg prose-a:text-primary"
+                                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(rich.overview) }}
+                                            />
                                         )}
                                     </div>
                                 )}
