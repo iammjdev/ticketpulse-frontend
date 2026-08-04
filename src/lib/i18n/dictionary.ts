@@ -188,6 +188,24 @@ export interface Dictionary {
             expand: string;
             categories: string;
             venues: string;
+            groupOverview: string;
+            groupCatalog: string;
+            groupOrdersGate: string;
+            groupUsers: string;
+            groupContent: string;
+            groupDanger: string;
+        };
+        dangerZone: {
+            flushCacheLabel: string;
+            flushCacheDesc: string;
+            modalFlushTitle: string;
+            modalFlushImpact: string;
+            typeToConfirm: string;
+            confirmPlaceholder: string;
+            confirmAction: string;
+            cancel: string;
+            flushSuccess: string;
+            flushError: string;
         };
         header: {
             exitBackstage: string;
@@ -441,6 +459,25 @@ const en: Dictionary = {
             expand: 'Expand sidebar',
             categories: 'Categories',
             venues: 'Venues',
+            groupOverview: 'Overview',
+            groupCatalog: 'Event Catalog',
+            groupOrdersGate: 'Orders & Gate',
+            groupUsers: 'User Management',
+            groupContent: 'Content',
+            groupDanger: 'Danger Zone & System',
+        },
+        dangerZone: {
+            flushCacheLabel: 'Flush Redis Cache',
+            flushCacheDesc: 'Clears cache:* read-through keys only. Seat locks, queues, and holds are untouched.',
+            modalFlushTitle: 'Flush Redis Cache?',
+            modalFlushImpact:
+                'This action will purge all static read-through caches (cache:*). Live seat locks, virtual queues, and ticket holds will NOT be affected.',
+            typeToConfirm: 'Type {code} to confirm',
+            confirmPlaceholder: 'Type the confirmation code…',
+            confirmAction: 'Confirm Action',
+            cancel: 'Cancel',
+            flushSuccess: 'Cache flushed successfully.',
+            flushError: 'Failed to flush cache.',
         },
         header: {
             exitBackstage: 'Exit Backstage',
@@ -694,6 +731,25 @@ const th: Dictionary = {
             expand: 'ขยายแถบเมนู',
             categories: 'หมวดหมู่',
             venues: 'สถานที่จัดงาน',
+            groupOverview: 'ภาพรวม',
+            groupCatalog: 'แคตตาล็อกกิจกรรม',
+            groupOrdersGate: 'คำสั่งซื้อและประตูทางเข้า',
+            groupUsers: 'จัดการผู้ใช้งาน',
+            groupContent: 'เนื้อหา',
+            groupDanger: 'โซนอันตรายและระบบ',
+        },
+        dangerZone: {
+            flushCacheLabel: 'ล้างแคช Redis',
+            flushCacheDesc: 'ล้างเฉพาะคีย์แคชแบบอ่าน (cache:*) เท่านั้น ไม่กระทบการล็อกที่นั่ง คิว หรือการจองชั่วคราว',
+            modalFlushTitle: 'ยืนยันล้างแคช Redis?',
+            modalFlushImpact:
+                'การดำเนินการนี้จะล้างแคชแบบอ่านทั้งหมด (cache:*) การล็อกที่นั่ง คิวเสมือน และการจองชั่วคราวจะไม่ได้รับผลกระทบ',
+            typeToConfirm: 'พิมพ์ {code} เพื่อยืนยัน',
+            confirmPlaceholder: 'พิมพ์รหัสยืนยัน…',
+            confirmAction: 'ยืนยันการดำเนินการ',
+            cancel: 'ยกเลิก',
+            flushSuccess: 'ล้างแคชสำเร็จแล้ว',
+            flushError: 'ล้างแคชไม่สำเร็จ',
         },
         header: {
             exitBackstage: 'ออกจากหลังบ้าน',

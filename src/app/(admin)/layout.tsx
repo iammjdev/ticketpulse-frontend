@@ -38,10 +38,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
 
     return (
-        <div className="min-h-screen bg-surface text-ink flex flex-col antialiased">
+        <div className="min-h-screen md:h-dvh md:overflow-hidden bg-surface text-ink flex flex-col antialiased">
             <ToastViewport />
             <AdminHeader />
-            <div className="flex-1 flex flex-col md:flex-row">
+            <div className="flex-1 flex flex-col md:flex-row md:min-h-0">
                 <AdminSidebar />
                 <main className="flex-1 p-6 md:p-8 bg-surface overflow-y-auto">
                     {children}

@@ -254,8 +254,27 @@ function EditEventModal({
         onClose();
     };
 
+    const editEventFormId = 'edit-event-form';
+
     return (
-        <Modal open={!!event} onClose={onClose} labelledBy="edit-event-title" title={event ? `Edit — ${event.title}` : ''} icon={<Pencil className="h-5 w-5" />}>
+        <Modal
+            open={!!event}
+            onClose={onClose}
+            labelledBy="edit-event-title"
+            title={event ? `Edit — ${event.title}` : ''}
+            icon={<Pencil className="h-5 w-5" />}
+            size="lg"
+            footer={
+                <>
+                    <Button type="button" variant="ghost" onClick={onClose}>
+                        Cancel
+                    </Button>
+                    <Button type="submit" form={editEventFormId} isLoading={submitting} disabled={loading}>
+                        Save Changes
+                    </Button>
+                </>
+            }
+        >
             {loading ? (
                 <div className="space-y-2">
                     {Array.from({ length: 4 }).map((_, i) => (
@@ -263,7 +282,7 @@ function EditEventModal({
                     ))}
                 </div>
             ) : (
-                <form onSubmit={handleSubmit} className="space-y-3">
+                <form id={editEventFormId} onSubmit={handleSubmit} className="space-y-3">
                     {error && (
                         <div role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs px-3 py-2">
                             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -379,9 +398,6 @@ function EditEventModal({
                             </div>
                         )}
                     </div>
-                    <Button type="submit" className="w-full" isLoading={submitting}>
-                        Save Changes
-                    </Button>
                 </form>
             )}
             <CategoryModal

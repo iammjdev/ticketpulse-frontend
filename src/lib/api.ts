@@ -771,6 +771,14 @@ export function flushAdminQueue() {
     });
 }
 
+/** Deletes every cache:* key (static read-through cache only — seat locks, queues, and ticket
+ *  holds live under other prefixes and are never touched). ADMIN only, irreversible. */
+export function flushAdminCache() {
+    return apiFetch<{ cleared_count: number }>('/api/v1/admin/system/flush-cache', {
+        method: 'POST',
+    });
+}
+
 function newsQueryString(params: FetchNewsListParams): string {
     const qs = new URLSearchParams();
     if (params.category) qs.set('category', params.category);
